@@ -1,49 +1,39 @@
 ---
 import { getCollection } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
-import SectionContainer from "@/components/SectionContainer.astro";
 import CaseStudy from "@/components/CaseStudy.astro";
 
 export async function getStaticPaths() {
   const projects = await getCollection("projects");
-  return projects
-    .filter((p) => p.data.tagline != null && !p.data.draft)
-    .map((p) => ({
-      params: { slug: p.id },
-      props: { project: p },
-    }));
+  return projects.filter((p) => p.data.tagline != null && !p.data.draft)
+    .map((project) => ({ params: { slug: project.id }, props: { project } }));
 }
-
 const { project } = Astro.props;
-const { title, image, tagline } = project.data;
-
-const images = import.meta.glob<{ default: ImageMetadata }>(
-  "/src/assets/projects/*.{jpeg,jpg,png,gif,webp}"
-);
-
+const { title, image, tagline, description, github, link, tags } = project.data;
+const siteUrl = Astro.site ?? new URL("https://ginolencina-dev.netlify.app");
+const softwareApplication = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: title,
+  description,
+  applicationCategory: "WebApplication",
+  url: new URL(Astro.url.pathname, siteUrl).href,
+  codeRepository: github,
+  ...(link !== github && { sameAs: link }),
+  keywords: tags.join(", "),
+  author: { "@id": new URL("/#gino-lencina", siteUrl).href },
+};
+const images = import.meta.glob<{ default: ImageMetadata }>("/src/assets/projects/*.{jpeg,jpg,png,gif,webp}");
 const imagePath = `/src/assets/projects/${image}`;
-if (!images[imagePath]) {
-  throw new Error(
-    `"${imagePath}" does not exist in glob: "src/assets/projects/*.{jpeg,jpg,png,gif,webp}"`
-  );
-}
+if (!images[imagePath]) throw new Error(`Project image not found: ${imagePath}`);
 ---
-
-<Layout
-  title={`${title} — Case Study | Gino Lencina`}
-  description={tagline}
->
-  <SectionContainer class="pt-52 pb-12 md:pt-20 md:pb-16">
-    <a
-      href="/#proyectos"
-      class="inline-flex items-center gap-2 mb-10 px-6 py-3 text-sm font-medium text-white bg-gray-900 rounded-full hover:bg-gray-700 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200 transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e40af] dark:focus-visible:outline-[#93c5fd]"
-    >
-      <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-      </svg>
-      Volver a proyectos
-    </a>
-
+<Layout title={`${title} — Case Study | Gino Lencina`} description={tagline} structuredData={[softwareApplication]}>
+  <main class="case-page">
+    <a class="back" href="/#proyectos">Volver a proyectos</a>
     <CaseStudy project={project} heroImage={images[imagePath]} />
-  </SectionContainer>
+  </main>
 </Layout>
+<style>
+  .case-page{max-width:1200px;margin:0 auto;padding:32px 32px 96px}.back{display:inline-flex;align-items:center;min-height:44px;margin-bottom:24px;font-weight:700;text-underline-offset:4px}.back:hover{color:var(--violet-ink)}
+  @media(max-width:760px){.case-page{padding:24px 20px 64px}}
+</style>

@@ -1,0 +1,32 @@
+# Gino Lencina
+
+> Desarrollador Full Stack con foco en Java, Spring Boot y React. Vive en San Miguel, Buenos Aires (Argentina) y está disponible para trabajar.
+
+Portfolio: https://ginolencina-dev.netlify.app/
+
+## Perfil
+
+- Rol: Desarrollador Full Stack — Java, Spring Boot y React.
+- Ubicación: San Miguel, Buenos Aires, Argentina.
+- Disponibilidad: disponible para trabajar.
+- Stack principal: Java, Spring Boot, Spring Security, React, MySQL, Node.js, Tailwind CSS, REST API, JWT.
+
+## Proyectos
+
+- [Dental Clinic — caso de estudio](https://ginolencina-dev.netlify.app/projects/dental-clinic): sistema de gestión para clínicas dentales con Java 21, Spring Boot 3 y Spring Security. Código: https://github.com/GinoL221/Dental-Clinic
+- [Movies App](https://peliradar.netlify.app/): explorador de películas que consume una API REST pública, hecho con React y JavaScript. Código: https://github.com/GinoL221/Buscador_Peliculas
+- [Spotify Clone](https://stremingmusic.netlify.app/): reproductor de música con Astro y React. Código: https://github.com/GinoL221/Spotify-clon
+- [Mercado Liebre](https://super-jelly-27eda1.netlify.app/): maquetación de un e-commerce con HTML5, CSS3 y JavaScript. Código: https://github.com/GinoL221/Mercado_Liebre
+
+## Secciones del sitio
+
+- [Proyectos](https://ginolencina-dev.netlify.app/#proyectos)
+- [Experiencia y habilidades](https://ginolencina-dev.netlify.app/#experiencia)
+- [Formación](https://ginolencina-dev.netlify.app/#formacion)
+- [Sobre mí](https://ginolencina-dev.netlify.app/#sobre-mi)
+
+## Contacto
+
+- Email: ginolencina@gmail.com
+- GitHub: https://github.com/GinoL221
+- LinkedIn: https://www.linkedin.com/in/ginolencina/
