@@ -44,7 +44,7 @@ h1 .name::after{content:"";position:absolute;left:-.04em;right:-.04em;bottom:.02
 .card:nth-child(1){--x:-366px;--r:-7deg;--sx:-384px;--sr:-10deg;background:var(--mint)}
 .card:nth-child(2){--x:-122px;--r:-2.5deg;--sx:-128px;--sr:-4deg;padding:0;overflow:hidden;background:#dfe9f3}
 .card:nth-child(3){--x:122px;--r:2.5deg;--sx:128px;--sr:4deg;background:var(--peach)}
-.card:nth-child(4){--x:366px;--r:7deg;--sx:384px;--sr:10deg;background:var(--violet);color:#fff}
+.card:nth-child(4){--x:366px;--r:7deg;--sx:384px;--sr:10deg;background:var(--violet-ink);color:#fff}
 .fan:hover .card,.fan:focus-within .card{transform:translateX(var(--sx)) rotate(var(--sr))}
 .fan .card:hover,.fan .card:focus-visible{transform:translateX(var(--sx)) rotate(0deg) translateY(-14px);box-shadow:0 2px 4px #18181b14,0 30px 44px -20px #18181b73;z-index:2}
 .card img{width:100%;height:100%;object-fit:cover;object-position:50% 22%}
@@ -54,7 +54,7 @@ h1 .name::after{content:"";position:absolute;left:-.04em;right:-.04em;bottom:.02
 .card .k{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.75}
 .stack{display:flex;flex-wrap:wrap;gap:6px}
 .stack span{padding:6px 10px;border-radius:9px;background:#ffffffb3;font-weight:700;font-size:14px}
-.card:nth-child(4) .k{opacity:.9}
+.card:nth-child(4) .k{opacity:1}
 .place{display:flex;flex-direction:column;gap:6px}
 .badge{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#ffffff2e;margin-bottom:8px}
 .badge svg{width:24px;height:24px}
