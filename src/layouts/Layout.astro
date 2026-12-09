@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import "@fontsource-variable/onest";
+import "@fontsource-variable/bricolage-grotesque";
 import { ClientRouter } from "astro:transitions";
 
 import Header from "@/components/Header.astro";
@@ -17,19 +18,6 @@ const { title, description } = Astro.props;
 <!doctype html>
 <html lang="es">
   <head>
-    <script is:inline>
-      const applyTheme = () => {
-        const saved = localStorage.getItem("theme");
-        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        if (saved === "dark" || (!saved && prefersDark)) {
-          document.documentElement.classList.add("dark");
-        } else {
-          document.documentElement.classList.remove("dark");
-        }
-      };
-      applyTheme();
-      document.addEventListener("astro:after-swap", applyTheme);
-    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.ico" />
@@ -46,12 +34,7 @@ const { title, description } = Astro.props;
     <meta name="twitter:description" content={description} />
   </head>
 
-  <body class="relative text-black dark:text-white">
-    <div
-      class="fixed inset-0 z-[-2] min-h-full w-full bg-white bg-[radial-gradient(#00000015_1px,transparent_1px)] bg-[size:20px_20px] dark:bg-[#000000] dark:bg-[radial-gradient(#ffffff33_1px,#00091d_1px)]"
-    >
-    </div>
-
+  <body>
     <Header />
 
     <slot />
@@ -59,75 +42,4 @@ const { title, description } = Astro.props;
     <Footer />
   </body>
 
-  <style is:global>
-    :root {
-      color-scheme: light dark;
-      --nav-scrolled-shadow: 0px 5px 50px -5px rgba(0, 0, 0, 0.05), 0px 0px 0 1px rgba(0, 0, 0, 0.05);
-      --nav-scrolled-border: rgba(0, 0, 0, 0.1);
-      --body-color: rgba(17, 17, 17, 0.9);
-      --accent: #b45309;
-    }
-
-    html.dark {
-      --nav-scrolled-shadow: 0px 5px 50px -5px rgba(0, 0, 0, 0.15), 0px 0px 0 1px rgba(255, 255, 255, 0.05);
-      --nav-scrolled-border: rgba(255, 255, 255, 0.15);
-      --body-color: rgba(255, 255, 255, 0.9);
-      --accent: #fde047;
-    }
-
-    html {
-      font-family: "Onest Variable", system-ui, sans-serif;
-      scroll-behavior: smooth;
-    }
-
-    body {
-      color: var(--body-color);
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-      overscroll-behavior: none;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html {
-        scroll-behavior: auto;
-      }
-
-      #header-nav {
-        animation: none;
-      }
-
-      *,
-      *::before,
-      *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
-    }
-
-    #header-nav {
-      animation: blur linear both 0.5s;
-      animation-timeline: scroll();
-      animation-range: 0 500px;
-    }
-
-    @keyframes blur {
-      from {
-        border: 0px;
-      }
-      to {
-        box-shadow: var(--nav-scrolled-shadow);
-        backdrop-filter: blur(20px);
-        border-width: 1px;
-        border-color: var(--nav-scrolled-border);
-        padding: 0.25rem 0.75rem;
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        border-radius: 9999px;
-      }
-    }
-  </style>
 </html>

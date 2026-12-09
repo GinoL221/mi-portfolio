@@ -12,7 +12,6 @@ import Skills from "@/components/Skills.astro";
 
 import ProfileCheck from "@/icons/ProfileCheckIcon.astro";
 import BriefcaseIcon from "@/icons/BriefcaseIcon.astro";
-import CodeIcon from "@/icons/CodeIcon.astro";
 import AwardIcon from "@/icons/AwardIcon.astro";
 import GraduationCapIcon from "@/icons/GraduationCapIcon.astro";
 import ChipIcon from "@/icons/ChipIcon.astro";
@@ -24,14 +23,14 @@ import Certifications from "@/components/Certifications.astro";
   title="Gino Lencina | Full Stack Developer - Java, Spring Boot & React"
   description="Portfolio profesional de Gino Lencina, desarrollador Full Stack con Java, Spring Boot y React. Proyectos web con foco en seguridad, pruebas y experiencia de usuario."
 >
-  <main class="px-4 pt-52 md:pt-20">
-    <SectionContainer id="inicio" class="rounded-xl bg-[#f4f6fa] px-4 pt-12 pb-16 dark:bg-[#101c2c] md:px-8 md:py-20">
+  <main class="home-main">
+    <section id="inicio">
       <Hero />
-    </SectionContainer>
+    </section>
 
-    <SectionContainer id="proyectos" class="py-12 md:py-16">
+    <SectionContainer id="proyectos" class="projects-section">
       <h2 class="text-2xl font-semibold mb-6 flex gap-x-3 items-center">
-        <CodeIcon class="size-7" />
+        
         Proyectos
       </h2>
       <Projects />
@@ -45,7 +44,7 @@ import Certifications from "@/components/Certifications.astro";
       <Experience />
     </SectionContainer>
 
-    <SectionContainer id="educacion" class="py-12 md:py-16">
+    <SectionContainer id="formacion" class="py-12 md:py-16">
       <h2 class="text-2xl font-semibold mb-6 flex gap-x-3 items-center">
         <GraduationCapIcon class="size-7" />
         Educación
