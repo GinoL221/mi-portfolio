@@ -1,115 +1,49 @@
 ---
 import { Image } from "astro:assets";
 import { render, type CollectionEntry } from "astro:content";
-import GitHubIcon from "@/icons/GitHubIcon.astro";
-import LinkIcon from "@/icons/LinkIcon.astro";
-import TechTagPill from "@/components/TechTagPill.astro";
-import LinkButton from "@/components/LinkButton.astro";
 import { TAGS } from "@/data/projects";
+import { SITE_EMAIL } from "@/data/site";
 
-export interface Props {
+interface Props {
   project: CollectionEntry<"projects">;
   heroImage: () => Promise<{ default: ImageMetadata }>;
 }
-
 const { project, heroImage } = Astro.props;
 const { title, github, link, tags, tagline, metrics } = project.data;
-
 const { Content } = await render(project);
 ---
 
-<article class="flex flex-col gap-y-12">
-  <!-- Header -->
-  <header class="flex flex-col gap-y-4">
-    <div class="flex flex-wrap gap-x-2">
-      {
-        tags.map((tagKey) => {
-          const tag = TAGS[tagKey as keyof typeof TAGS];
-          if (!tag) return null;
-          return (
-            <TechTagPill name={tag.name} icon={tag.icon} hoverClass={tag.hoverClass} />
-          );
-        })
-      }
-    </div>
-    <h1 class="text-4xl font-bold text-gray-800 dark:text-gray-100">{title}</h1>
-    {
-      tagline && (
-        <p class="text-xl text-gray-600 dark:text-gray-400 text-pretty">
-          {tagline}
-        </p>
-      )
-    }
-    <footer class="flex gap-x-4">
-      {
-        github && (
-          <LinkButton href={github} external>
-            <GitHubIcon class="size-6" />
-            Código
-          </LinkButton>
-        )
-      }
-      {
-        link && link !== github && (
-          <LinkButton href={link} external>
-            <LinkIcon class="size-4" />
-            Sitio Web
-          </LinkButton>
-        )
-      }
-    </footer>
-  </header>
-
-  <!-- Hero image -->
-  <div class="overflow-clip rounded-xl shadow-xl lg:border lg:border-gray-200 dark:lg:border-gray-800">
-    <Image
-      alt={`Captura de pantalla de ${title}`}
-      class="object-cover object-top w-full"
-      src={heroImage()}
-    />
-  </div>
-
-  <!-- Metrics strip -->
-  {
-    metrics && metrics.length > 0 && (
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        {metrics.map(({ label, value }) => (
-          <div class="flex flex-col items-center gap-y-1 rounded-xl border border-gray-200 dark:border-gray-700 p-4 text-center">
-            <span class="text-3xl font-bold text-accent">
-              {value}
-            </span>
-            <span class="text-xs text-gray-500 dark:text-gray-400">{label}</span>
-          </div>
-        ))}
+<article>
+  <div class="lead">
+    <div>
+      <h1>{title}</h1>
+      {tagline && <p class="tagline">{tagline}</p>}
+      <ul class="tags" aria-label="Tecnologías">{tags.map((key) => <li>{TAGS[key as keyof typeof TAGS]?.name ?? key}</li>)}</ul>
+      {metrics && metrics.length > 0 && <ul class="metrics" aria-label="Resultados">{metrics.map(({ value, label }) => <li><strong>{value}</strong> {label}</li>)}</ul>}
+      <div class="case-actions">
+        {github && <a class="button primary" href={github}>Código</a>}
+        {link && link !== github && <a class="button secondary" href={link}>Sitio web</a>}
       </div>
-    )
-  }
-
-  <!-- Narrative sections -->
-  <div class="case-study-content flex flex-col gap-y-6">
-    <Content />
+    </div>
+    <div class="image"><Image src={heroImage()} alt={`Captura de pantalla de ${title}`} /></div>
   </div>
+  <div class="case-study-content"><Content /></div>
+  <div class="closing"><h2>¿Trabajamos juntos?</h2><p>Hablemos de tu próximo proyecto.</p><a class="button primary" href={`mailto:${SITE_EMAIL}`}>Contactar</a><a class="back" href="/#proyectos">Volver a proyectos</a></div>
 </article>
 
 <style>
-  @reference "../styles/global.css";
-
-  .case-study-content :global(h2) {
-    @apply text-2xl font-semibold text-gray-800 dark:text-gray-100 mt-8 mb-4;
-  }
-  .case-study-content :global(p) {
-    @apply text-gray-700 dark:text-gray-400 text-pretty leading-relaxed mb-4;
-  }
-  .case-study-content :global(ul) {
-    @apply list-disc list-inside mb-4 pl-4 text-gray-700 dark:text-gray-400;
-  }
-  .case-study-content :global(li) {
-    @apply mb-2;
-  }
-  .case-study-content :global(code) {
-    @apply bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded text-sm text-red-700 dark:text-red-400 font-mono;
-  }
-  .case-study-content :global(strong) {
-    @apply font-semibold text-gray-950 dark:text-white;
-  }
+  .lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:36px;padding:40px;border-radius:18px;background:#f1effc;box-shadow:0 18px 36px -24px #18181b59}
+  .lead h1{font-size:clamp(2.4rem,4vw,3.5rem)}.tagline{margin-top:16px;color:var(--ink-2);line-height:1.6}
+  .tags,.metrics{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:20px 0 0}.tags li{padding:6px 10px;border-radius:9px;background:white;font-size:14px;font-weight:700}
+  .metrics{gap:8px 18px;color:var(--ink-2);line-height:1.5}.metrics strong{color:var(--ink)}
+  .case-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 18px;border-radius:12px;font-weight:700;text-decoration:none}.primary{background:var(--ink);color:white}.secondary{background:white;color:var(--ink)}.button:hover{opacity:.85}
+  .image{min-width:0;transform:rotate(2deg);transition:transform .55s var(--ease)}.image img{display:block;width:100%;height:auto;border:8px solid white;border-radius:18px;box-shadow:0 18px 36px -18px #18181b59}.lead:hover .image,.lead:focus-within .image{transform:rotate(0) translateY(-8px)}
+  .case-study-content{max-width:70ch;margin:64px auto;color:var(--ink-2);font-size:1.05rem;line-height:1.75;overflow-wrap:anywhere}
+  .case-study-content :global(h2),.case-study-content :global(h3){font-family:var(--display);color:var(--ink);font-weight:800;letter-spacing:-.02em;line-height:1.2;margin:2em 0 .6em}
+  .case-study-content :global(h2){font-size:2rem}.case-study-content :global(h3){font-size:1.45rem}
+  .case-study-content :global(p),.case-study-content :global(ul),.case-study-content :global(ol){margin:0 0 1.2em}.case-study-content :global(ul),.case-study-content :global(ol){padding-left:1.5em}.case-study-content :global(li){margin:.35em 0}
+  .case-study-content :global(a){color:var(--violet-ink);text-underline-offset:4px}.case-study-content :global(code){background:#f1effc;color:var(--ink);padding:.15em .35em;border-radius:5px}.case-study-content :global(pre){overflow:auto;background:var(--ink)!important;color:white;padding:20px;border-radius:18px;margin:0 0 1.2em}.case-study-content :global(pre code){background:transparent;color:inherit;padding:0}
+  .closing{max-width:70ch;margin:0 auto;padding:32px;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59}.closing h2{font-family:var(--display);font-size:2rem;font-weight:800}.closing p{margin:8px 0 20px;color:var(--ink-2)}.back{display:inline-flex;align-items:center;min-height:44px;margin-left:18px;font-weight:700;text-underline-offset:4px}
+  @media(max-width:760px){.lead{grid-template-columns:minmax(0,1fr);padding:24px;gap:28px}.image{transform:rotate(1deg)}.closing{padding:24px}.back{margin-left:0;margin-right:18px}}
+  @media(prefers-reduced-motion:reduce){.image{transition:none}.lead:hover .image,.lead:focus-within .image{transform:none}}
 </style>

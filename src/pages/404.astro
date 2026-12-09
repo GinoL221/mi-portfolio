@@ -1,34 +1,21 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 ---
-
 <Layout title="Página no encontrada — Gino Lencina" description="La página que buscas no existe.">
-  <main class="flex flex-col items-center justify-center min-h-screen px-4 pt-52 pb-12 text-center md:pt-20">
-    <div class="mb-8">
-      <span
-        class="text-[10rem] sm:text-[12rem] font-bold leading-none text-slate-400 select-none dark:text-slate-500"
-        aria-hidden="true"
-      >
-        404
-      </span>
+  <main class="not-found"><div>
+    <h1>Página no encontrada</h1>
+    <p>Esta página se perdió por el camino.</p>
+    <a class="home" href="/">Volver al inicio</a>
+    <div class="nf-fan" aria-label="Más para explorar">
+      <div class="nf-card number" aria-hidden="true">404</div>
+      <div class="nf-card message">Esta página no existe</div>
+      <a class="nf-card projects" href="/#proyectos">Ver proyectos</a>
     </div>
-
-    <h1 class="text-2xl sm:text-3xl font-semibold text-gray-800 dark:text-gray-100 mb-3">
-      Página no encontrada
-    </h1>
-
-    <p class="text-gray-600 dark:text-gray-400 max-w-md mb-10">
-      La página que estás buscando no existe, se movió o está disponible bajo otra URL.
-    </p>
-
-    <a
-      href="/"
-      class="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium text-white bg-gray-900 rounded-full hover:bg-gray-700 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-200 transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e40af] dark:focus-visible:outline-[#93c5fd]"
-    >
-      <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-      </svg>
-      Volver al inicio
-    </a>
-  </main>
+  </div></main>
 </Layout>
+<style>
+  .not-found{max-width:1200px;margin:auto;padding:64px 32px 100px;text-align:center}.not-found p{margin:18px auto 24px;color:var(--ink-2);font-size:1.1rem}.home{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 18px;border-radius:12px;background:var(--ink);color:white;font-weight:700;text-decoration:none}.home:hover{opacity:.85}
+  .nf-fan{display:flex;justify-content:center;align-items:center;margin:70px auto 20px;max-width:650px}.nf-card{display:flex;align-items:center;justify-content:center;width:190px;min-height:150px;padding:20px;border-radius:18px;font-family:var(--display);font-weight:800;font-size:1.4rem;box-shadow:0 18px 36px -24px #18181b59;transition:transform .55s var(--ease)}.number{background:var(--peach);font-size:3rem;transform:rotate(-8deg)}.message{background:var(--mint);transform:translateY(-12px)}.projects{background:#f1effc;transform:rotate(8deg);text-underline-offset:4px}.projects:hover,.projects:focus-visible{transform:rotate(0) translateY(-8px)}
+  @media(max-width:600px){.not-found{padding:48px 20px 80px}.nf-fan{margin-top:56px}.nf-card{width:33.333%;min-height:120px;padding:10px;font-size:1rem}.number{font-size:2rem}}
+  @media(prefers-reduced-motion:reduce){.nf-card{transition:none}.projects:hover,.projects:focus-visible{transform:rotate(8deg)}}
+</style>
