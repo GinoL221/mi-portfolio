@@ -1,140 +1,95 @@
 ---
 import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
-import GitHubIcon from "@/icons/GitHubIcon.astro";
-import LinkIcon from "@/icons/LinkIcon.astro";
-import TechTagPill from "@/components/TechTagPill.astro";
-import LinkButton from "@/components/LinkButton.astro";
 import { TAGS } from "@/data/projects";
 
 const projects = await getCollection("projects", ({ data }) => !data.draft);
 projects.sort((a, b) => a.data.order - b.data.order);
-const leadProjects = projects.filter((project) => project.data.tagline);
-const supportingProjects = projects.filter((project) => !project.data.tagline);
-
-const images = import.meta.glob<{ default: ImageMetadata }>(
-  "/src/assets/projects/*.{jpeg,jpg,png,gif,webp}"
-);
+const lead = projects.find((project) => project.id === "dental-clinic");
+const others = projects.filter((project) => project.id !== "dental-clinic");
+const images = import.meta.glob<{ default: ImageMetadata }>("/src/assets/projects/*.{jpeg,jpg,png,gif,webp}");
+const projectImage = (image: string) => {
+  const path = `/src/assets/projects/${image}`;
+  if (!images[path]) throw new Error(`Project image not found: ${path}`);
+  return images[path]();
+};
 ---
 
-<div class="flex flex-col gap-y-16">
-  {
-    leadProjects.map((project) => {
-      const { id, data } = project;
-      const { title, description, tags, link, github, image, tagline } = data;
-      const imagePath = `/src/assets/projects/${image}`;
-      if (!images[imagePath]) {
-        throw new Error(
-          `"${imagePath}" does not exist in glob: "src/assets/projects/*.{jpeg,jpg,png,gif,webp}"`
-        );
-      }
+{lead && (
+  <aside class="project-lead" aria-label="Proyecto destacado">
+    <div class="project-lead-copy">
+      <h3>Dental Clinic</h3>
+      <p>{lead.data.description}</p>
+      <ul class="project-tags" aria-label="Tecnologías">
+        {lead.data.tags.map((key) => <li>{TAGS[key as keyof typeof TAGS]?.name ?? key}</li>)}
+      </ul>
+      <div class="project-actions">
+        <a class="btn primary" href="/projects/dental-clinic">Ver caso de estudio</a>
+        {lead.data.github && <a class="project-link" href={lead.data.github}>Código</a>}
+        {lead.data.link && lead.data.link !== lead.data.github && <a class="project-link" href={lead.data.link}>Sitio web</a>}
+      </div>
+    </div>
+    <div class="project-lead-image">
+      <Image src={projectImage(lead.data.image)} alt="Captura de la página principal de Dental Clinic" />
+    </div>
+  </aside>
+)}
 
-      return (
-        <article class="flex flex-col space-x-0 space-y-8 group md:flex-row md:space-x-8 md:space-y-0">
-          <div class="w-full md:w-1/2 md:max-w-lg">
-            <h3 class="text-2xl font-bold text-gray-800 dark:text-gray-100">
-              {title}
-            </h3>
-            <div class="flex flex-wrap mt-2">
-              <ul class="flex flex-wrap mb-2 gap-2">
-                {tags.map((tagKey) => {
-                  const tag = TAGS[tagKey as keyof typeof TAGS];
-                  if (!tag) return null;
-                  return (
-                    <li>
-                      <TechTagPill
-                        name={tag.name}
-                        icon={tag.icon}
-                        hoverClass="hover:bg-blue-50 hover:border-blue-700 hover:text-[#1e40af] dark:hover:bg-slate-800 dark:hover:border-blue-300 dark:hover:text-[#93c5fd]"
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-
-              <div class="mt-2 text-gray-700 dark:text-gray-400 text-pretty">
-                {description}
-              </div>
-              <footer class="flex items-end justify-start mt-4 gap-x-4">
-                {github && (
-                  <LinkButton href={github} external>
-                    <GitHubIcon class="size-6" />
-                    Código
-                  </LinkButton>
-                )}
-                {link && link !== github && (
-                  <LinkButton href={link} external>
-                    <LinkIcon class="size-4" />
-                    Sitio Web
-                  </LinkButton>
-                )}
-                {tagline && (
-                  <LinkButton href={`/projects/${id}`}>
-                    Ver caso de estudio
-                    <svg
-                      class="w-3 h-3 ms-2 rtl:rotate-180"
-                      aria-hidden="true"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 14 10"
-                    >
-                      <path
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M1 5h12m0 0L9 1m4 4L9 9"
-                      />
-                    </svg>
-                  </LinkButton>
-                )}
-              </footer>
-            </div>
-          </div>
-
-          <div class="w-full md:w-1/2">
-            <div class="relative flex flex-col items-center col-span-6 row-span-5 gap-8 transition duration-500 ease-in-out transform shadow-xl overflow-clip rounded-xl sm:rounded-xl md:group-hover:-translate-y-1 md:group-hover:shadow-2xl lg:border lg:border-gray-200 dark:lg:border-gray-800 lg:hover:border-gray-300 dark:lg:hover:border-gray-700 lg:hover:bg-gray-100/50 dark:lg:hover:bg-gray-800/50">
-              <Image
-                alt={`Captura de pantalla de ${title}`}
-                class="object-cover object-top w-full h-56 transition duration-500 sm:h-full md:scale-110 md:group-hover:scale-100"
-                src={images[imagePath]()}
-              />
-            </div>
+{others.length > 0 && (
+  <section class="other-projects" aria-label="Otros proyectos">
+    <h3>Otros proyectos</h3>
+    <div class="project-grid">
+      {others.map(({ data }) => (
+        <article class="project-card">
+          <Image src={projectImage(data.image)} alt={`Captura de ${data.title}`} />
+          <div class="project-card-body">
+            <h4>{data.title}</h4>
+            <p>{data.description}</p>
+            <ul class="project-tags" aria-label="Tecnologías">
+              {data.tags.map((key) => <li>{TAGS[key as keyof typeof TAGS]?.name ?? key}</li>)}
+            </ul>
+            <footer>
+              {data.github && <a class="project-link" href={data.github}>Código</a>}
+              {data.link && data.link !== data.github && <a class="project-link" href={data.link}>Sitio web</a>}
+            </footer>
           </div>
         </article>
-      );
-    })
+      ))}
+    </div>
+  </section>
+)}
+
+<style>
+  .project-card-body > p {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
-  {
-    supportingProjects.length > 0 && (
-      <section aria-label="Otros proyectos" class="flex flex-col gap-6 border-t border-slate-200 pt-8 dark:border-slate-700">
-        {
-          supportingProjects.map((project) => {
-            const { data } = project;
-            const { title, description, link, github } = data;
-            return (
-              <article class="flex flex-col gap-2">
-                <h3 class="text-lg font-semibold text-gray-800 dark:text-gray-100">{title}</h3>
-                <p class="text-sm text-gray-700 dark:text-gray-400 text-pretty">{description}</p>
-                <footer class="flex flex-wrap gap-x-4">
-                  {github && (
-                    <LinkButton href={github} external>
-                      <GitHubIcon class="size-6" />
-                      Código
-                    </LinkButton>
-                  )}
-                  {link && link !== github && (
-                    <LinkButton href={link} external>
-                      <LinkIcon class="size-4" />
-                      Sitio Web
-                    </LinkButton>
-                  )}
-                </footer>
-              </article>
-            );
-          })
-        }
-      </section>
-    )
-  }
-</div>
+  .project-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:36px;margin:32px 0 0;padding:40px;border-radius:18px;background:#f1effc;box-shadow:0 18px 36px -24px #18181b59}
+  .project-lead h3,.other-projects h3,.project-card h4{font-family:var(--display);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+  .project-lead h3{font-size:clamp(2rem,4vw,3rem)}
+  .project-lead p,.project-card p{margin-top:16px;color:var(--ink-2);line-height:1.6}
+  .project-lead-image{min-width:0;transform:rotate(2deg) translateX(12px);transition:transform .55s var(--ease)}
+  .project-lead-image img{display:block;width:100%;height:auto;border:8px solid white;border-radius:18px;box-shadow:0 18px 36px -18px #18181b59}
+  .project-lead:hover .project-lead-image,.project-lead:focus-within .project-lead-image{transform:rotate(0) translateY(-8px)}
+  .project-tags{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:20px 0 0}
+  .project-tags li{padding:6px 10px;border-radius:9px;background:#ffffffb3;color:var(--ink);font-size:14px;font-weight:700}
+  .project-actions,.project-card footer{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin-top:20px}
+  .project-link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--ink);text-underline-offset:4px}
+  .project-link:hover{color:var(--violet-ink)}
+  .other-projects{margin-top:72px}
+  .other-projects h3{font-size:28px;margin-bottom:24px}
+  .project-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  .project-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59;transition:transform .55s var(--ease),box-shadow .4s var(--ease)}
+  .project-card:nth-child(3n+2){background:var(--peach)}
+  .project-card:nth-child(3n){background:#f1effc}
+  .project-card:hover,.project-card:focus-within{transform:translateY(-6px);box-shadow:0 24px 40px -24px #18181b73}
+  .project-card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+  .project-card-body{display:flex;flex-direction:column;flex:1;padding:24px}
+  .project-card h4{font-size:22px}
+  .project-card footer{margin-top:auto;padding-top:20px}
+  @media(max-width:900px){.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:760px){.project-lead{grid-template-columns:minmax(0,1fr);padding:24px;gap:28px}.project-lead-image{transform:rotate(1deg)}.project-grid{grid-template-columns:minmax(0,1fr)}}
+  @media(prefers-reduced-motion:reduce){.project-lead-image,.project-card{transition:none}.project-lead:hover .project-lead-image,.project-lead:focus-within .project-lead-image{transform:none}.project-card:hover,.project-card:focus-within{transform:none}}
+</style>
