@@ -1,0 +1,23 @@
+import { expect, test } from "@playwright/test";
+
+test("case study provides readable content and a return link", async ({ page }) => {
+  await page.goto("/projects/dental-clinic");
+  await expect(page.getByRole("link", { name: "Volver a proyectos" }).first()).toHaveAttribute("href", "/#proyectos");
+  await expect(page.locator(".case-study-content h2").first()).toBeVisible();
+  await expect(page.locator(".case-study-content :not(pre) > code").first()).toBeVisible();
+});
+
+test("404 provides a heading and return home", async ({ page }) => {
+  await page.goto("/missing-page");
+  await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Volver al inicio" })).toHaveAttribute("href", "/");
+});
+
+test("footer provides navigation, attribution and copyright", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.locator(".site-footer");
+  await expect(footer.getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/");
+  await expect(footer.getByRole("link", { name: "Contacto" })).toHaveAttribute("href", "/#contacto");
+  await expect(footer.getByRole("link", { name: "Gino" })).toHaveAttribute("href", "https://www.linkedin.com/in/ginolencina/");
+  await expect(footer).toContainText(/©\s*\d{4}\s*Gino/);
+});
