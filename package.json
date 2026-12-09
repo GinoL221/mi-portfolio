@@ -8,12 +8,12 @@
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
+    "test:content": "node --test tests/portfolio-content.test.mjs",
     "test:e2e": "npm run build && playwright test"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.3",
     "@fontsource-variable/onest": "^5.2.9",
-    "@fontsource/twinkle-star": "^5.2.6",
     "@tailwindcss/vite": "^4.1.11",
     "astro": "7.4.2",
     "tailwindcss": "^4.1.11"
