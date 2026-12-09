@@ -1,79 +1,68 @@
 ---
 import Layout from "@/layouts/Layout.astro";
-
 import SectionContainer from "@/components/SectionContainer.astro";
-import Experience from "@/components/Experience.astro";
 import Projects from "@/components/Projects.astro";
 import Hero from "@/components/Hero.astro";
-import TitleSection from "@/components/TitleSection.astro";
-import AboutMe from "@/components/AboutMe.astro";
-import Education from "@/components/Education.astro";
-import Skills from "@/components/Skills.astro";
-
-import ProfileCheck from "@/icons/ProfileCheckIcon.astro";
-import BriefcaseIcon from "@/icons/BriefcaseIcon.astro";
-import AwardIcon from "@/icons/AwardIcon.astro";
-import GraduationCapIcon from "@/icons/GraduationCapIcon.astro";
-import ChipIcon from "@/icons/ChipIcon.astro";
-
-import Certifications from "@/components/Certifications.astro";
+import { EXPERIENCE } from "@/data/experience";
+import { SKILLS } from "@/data/skills";
+import { EDUCATION } from "@/data/education";
+import { CORE_CERTIFICATIONS, AI_CERTIFICATIONS } from "@/data/certifications";
+import { SITE_EMAIL } from "@/data/site";
 ---
 
-<Layout
-  title="Gino Lencina | Full Stack Developer - Java, Spring Boot & React"
-  description="Portfolio profesional de Gino Lencina, desarrollador Full Stack con Java, Spring Boot y React. Proyectos web con foco en seguridad, pruebas y experiencia de usuario."
->
+<Layout title="Gino Lencina | Full Stack Developer - Java, Spring Boot & React" description="Portfolio profesional de Gino Lencina, desarrollador Full Stack con Java, Spring Boot y React. Proyectos web con foco en seguridad, pruebas y experiencia de usuario.">
   <main class="home-main">
-    <section id="inicio">
-      <Hero />
-    </section>
-
+    <section id="inicio"><Hero /></section>
     <SectionContainer id="proyectos" class="projects-section">
-      <h2 class="text-2xl font-semibold mb-6 flex gap-x-3 items-center">
-        
-        Proyectos
-      </h2>
+      <h2 class="text-2xl font-semibold mb-6 flex gap-x-3 items-center">Proyectos</h2>
       <Projects />
     </SectionContainer>
-
-    <SectionContainer id="experiencia" class="py-12 md:py-16">
-      <h2 class="text-2xl font-semibold mb-6 flex gap-x-3 items-center">
-        <BriefcaseIcon class="size-7" />
-        Experiencia Laboral
-      </h2>
-      <Experience />
+    <SectionContainer id="experiencia" class="detail-section">
+      <h2>Experiencia</h2>
+      <div class="timeline">
+        {EXPERIENCE.map((entry) => <article class="timeline-entry">
+          <time>{entry.date}</time>
+          <div><h3>{entry.title}</h3><p class="institution">{entry.company}</p><p>{entry.description}</p>{entry.link && <a href={entry.link}>Ver más</a>}</div>
+        </article>)}
+      </div>
+      <h3 class="subheading">Habilidades</h3>
+      <div class="skills-grid">
+        {SKILLS.map((group) => <article class="skill-card"><h4>{group.name}</h4><ul>{group.skills.map((skill) => <li>{skill.name}</li>)}</ul></article>)}
+      </div>
     </SectionContainer>
-
-    <SectionContainer id="formacion" class="py-12 md:py-16">
-      <h2 class="text-2xl font-semibold mb-6 flex gap-x-3 items-center">
-        <GraduationCapIcon class="size-7" />
-        Educación
-      </h2>
-      <Education />
+    <SectionContainer id="formacion" class="detail-section">
+      <h2>Formación</h2>
+      <div class="education-list">{EDUCATION.map((entry) => <article><time>{entry.period}</time><div><h3>{entry.degree}</h3><p>{entry.institution}</p>{entry.note && <p>{entry.note}</p>}</div></article>)}</div>
+      <div class="cert-grid">{[{ name: "Certificaciones", items: CORE_CERTIFICATIONS }, { name: "IA", items: AI_CERTIFICATIONS }].map((group) => <section><h3>{group.name}</h3><ul>{group.items.map((item) => <li><strong>{item.name}</strong><span>{item.institution}{item.date && <> · <time>{item.date}</time></>}</span></li>)}</ul></section>)}</div>
     </SectionContainer>
-
-    <SectionContainer id="habilidades" class="py-12 md:py-16">
-      <h2 class="text-2xl font-semibold mb-6 flex gap-x-3 items-center">
-        <ChipIcon class="size-7" />
-        Habilidades
-      </h2>
-      <Skills />
+    <SectionContainer id="sobre-mi" class="detail-section">
+      <h2>Sobre mí</h2>
+      <div class="about-copy"><p>Soy <strong>Gino Lencina</strong>, Desarrollador Web Full Stack orientado a la construcción de aplicaciones modernas y escalables. Mi stack principal es <strong>Java, Spring Boot, React, Node.js y MySQL</strong>, con foco en arquitecturas limpias y código de calidad.</p><p>Me apasiona resolver problemas complejos mediante el uso de <strong>patrones de diseño</strong> y metodologías ágiles como <strong>Scrum</strong>.</p></div>
     </SectionContainer>
-
-    <SectionContainer id="certificaciones" class="py-12 md:py-16">
-      <h2 class="text-2xl font-semibold mb-6 flex gap-x-3 items-center">
-        <AwardIcon class="size-7" />
-        Certificaciones
-      </h2>
-      <Certifications />
-    </SectionContainer>
-
-    <SectionContainer id="sobre-mi" class="py-12 md:py-16">
-      <TitleSection>
-        <ProfileCheck class="size-8" />
-        Sobre mí
-      </TitleSection>
-      <AboutMe />
+    <SectionContainer id="contacto" class="detail-section contact-section">
+      <div class="contact-card"><h2>Contacto</h2><div class="contact-links"><a class="contact-button" href={`mailto:${SITE_EMAIL}`}>{SITE_EMAIL}</a><a href="https://github.com/GinoL221">GitHub</a><a href="https://www.linkedin.com/in/ginolencina/">LinkedIn</a></div></div>
     </SectionContainer>
   </main>
 </Layout>
+
+<style>
+  :global(.detail-section){padding-top:72px;padding-bottom:24px}
+  :global(.detail-section) h2{font-family:var(--display);font-weight:800;font-size:34px;letter-spacing:-.02em;margin-bottom:32px}
+  :global(.detail-section) h3,:global(.detail-section) h4{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
+  .timeline{border-left:2px solid var(--line);margin-left:7px;padding-left:28px}
+  .timeline-entry,.education-list article{display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:16px;padding:0 0 28px}
+  time{font-variant-numeric:tabular-nums;color:var(--ink-3);font-weight:600}
+  .timeline-entry h3,.education-list h3{font-size:22px}
+  .timeline-entry p,.education-list p{color:var(--ink-2);line-height:1.6;margin-top:8px}
+  .timeline-entry .institution{font-weight:700;color:var(--ink)}
+  .timeline-entry a{display:inline-flex;align-items:center;min-height:44px;color:var(--violet-ink)}
+  .subheading{font-size:28px;margin:48px 0 24px}
+  .skills-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+  .skill-card{padding:24px;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59}
+  .skill-card:nth-child(3n + 2){background:var(--peach)}.skill-card:nth-child(3n){background:#f1effc}
+  .skill-card h4{font-size:20px}.skill-card ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:20px 0 0}.skill-card li{padding:6px 10px;border-radius:9px;background:#ffffffb3;font-size:14px;font-weight:700}
+  .cert-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:32px}.cert-grid h3{font-size:24px}.cert-grid ul{list-style:none;padding:0}.cert-grid li{padding:16px 0;border-bottom:1px solid var(--line)}.cert-grid li strong,.cert-grid li span{display:block}.cert-grid li span{color:var(--ink-2);line-height:1.5;margin-top:4px}
+  .about-copy{max-width:70ch;color:var(--ink-2);line-height:1.7}.about-copy p+p{margin-top:16px}.about-copy strong{color:var(--ink)}
+  .contact-card{padding:40px;border-radius:18px;background:var(--ink);color:white;box-shadow:0 18px 36px -24px #18181b59}.contact-card h2{margin-bottom:20px;font-size:44px;color:white}.contact-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}.contact-links a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-underline-offset:4px}.contact-button{padding:12px 18px;border-radius:12px;background:white;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}.contact-card a:focus-visible{outline-color:var(--mint)}
+  @media(max-width:760px){:global(.detail-section){padding-top:56px}.timeline-entry,.education-list article,.skills-grid,.cert-grid{grid-template-columns:minmax(0,1fr)}.timeline-entry,.education-list article{gap:8px}.cert-grid{gap:28px}.contact-card{padding:24px}}
+</style>
