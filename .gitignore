@@ -38,3 +38,10 @@ pnpm-debug.log*
 
 # certificate files (hosted externally)
 certificados/
+
+# Local Impeccable scratch artifacts (keep design.json tracked)
+.impeccable/*
+!.impeccable/design.json
+
+# Local ODD task tracking
+odd/
