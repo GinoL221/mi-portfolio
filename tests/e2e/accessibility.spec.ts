@@ -19,8 +19,21 @@ for (const path of PAGES) {
 
 test("keyboard focus is visible on navigation links and hero actions", async ({ page }) => {
   await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Secciones" });
+  const menuButton = nav.getByRole("button", { name: "Menú" });
+  if (await menuButton.isVisible()) {
+    await menuButton.focus();
+    await expect(menuButton).toBeFocused();
+    const buttonOutline = await menuButton.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { style: style.outlineStyle, width: Number.parseFloat(style.outlineWidth) };
+    });
+    expect(buttonOutline.style).not.toBe("none");
+    expect(buttonOutline.width).toBeGreaterThan(0);
+    await menuButton.click();
+  }
   const targets = [
-    page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Proyectos" }),
+    nav.getByRole("link", { name: "Proyectos" }),
     page.locator("#inicio").getByRole("link", { name: "Ver proyectos" }),
     page.locator("#inicio").getByRole("link", { name: "Contactar" }),
   ];
@@ -54,11 +67,20 @@ test("keyboard focus is visible on project and return links", async ({ page }) =
 
 test("Enter on a navigation link opens its section", async ({ page }) => {
   await page.goto("/");
-  const link = page.getByRole("navigation", { name: "Secciones" }).getByRole("link", { name: "Experiencia" });
+  const nav = page.getByRole("navigation", { name: "Secciones" });
+  const menuButton = nav.getByRole("button", { name: "Menú" });
+  const isMobileMenu = await menuButton.isVisible();
+  if (isMobileMenu) {
+    await menuButton.click();
+  }
+  const link = nav.getByRole("link", { name: "Experiencia" });
   await link.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#experiencia$/);
   await expect(page.locator("#experiencia")).toBeInViewport();
+  if (isMobileMenu) {
+    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+  }
 });
 
 test("return links are not hidden behind the header", async ({ page }) => {
@@ -82,9 +104,14 @@ test("Tab moves focus into the header navigation", async ({ page }) => {
 
 test("standalone controls provide at least 44px touch targets", async ({ page }) => {
   await page.goto("/");
+  const menuButton = page.getByRole("navigation", { name: "Secciones" }).getByRole("button", { name: "Menú" });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+  }
   const controls = page.locator(
     [
       "header a",
+      "header button",
       "#inicio a",
       "#proyectos a",
       "#contacto a",

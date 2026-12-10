@@ -38,7 +38,7 @@ test("practice projects stay secondary to the case study", () => {
 test("the introduction greets with the name and states the role once", () => {
   const intro = home.match(/<section\b[^>]*id="inicio"[\s\S]*?<\/section>/)?.[0];
   assert.ok(intro);
-  assert.match(intro, /<h1[^>]*>[\s\S]*Gino Lencina[\s\S]*<\/h1>/);
+  assert.match(intro, /<h1[^>]*>Hola, soy <span[^>]*>Gino<\/span><\/h1>/);
   assert.equal(intro.match(/Desarrollador Full Stack/g)?.length, 1);
   assert.doesNotMatch(intro, /Dental Clinic/);
 });

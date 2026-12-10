@@ -2,15 +2,178 @@
 import { Image } from "astro:assets";
 import meImage from "@/assets/me.jpeg";
 ---
-<header>
-  <a class="mark" href="/#inicio"><Image src={meImage} alt="" width={34} height={34} />Gino Lencina</a>
-  <nav aria-label="Secciones">
-    <ul>
-      <li><a href="/#proyectos">Proyectos</a></li>
-      <li><a href="/#experiencia">Experiencia</a></li>
-      <li><a href="/#formacion">Formación</a></li>
-      <li><a href="/#sobre-mi">Sobre mí</a></li>
-      <li><a href="/#contacto">Contacto</a></li>
-    </ul>
-  </nav>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="mark" href="/#inicio"><Image src={meImage} alt="" width={34} height={34} />Gino Lencina</a>
+    <nav class="site-nav" aria-label="Secciones">
+      <button
+        class="menu-button"
+        type="button"
+        popovertarget="site-menu"
+        popovertargetaction="toggle"
+        aria-controls="site-menu"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+        <span>Menú</span>
+      </button>
+      <ul id="site-menu" class="site-menu" popover="auto">
+        <li><a href="/#proyectos">Proyectos</a></li>
+        <li><a href="/#experiencia">Experiencia</a></li>
+        <li><a href="/#formacion">Formación</a></li>
+        <li><a href="/#sobre-mi">Sobre mí</a></li>
+        <li><a href="/#contacto">Contacto</a></li>
+      </ul>
+    </nav>
+  </div>
 </header>
+
+<script>
+  let cleanupNav: (() => void) | undefined;
+
+  function initHeaderNav() {
+    cleanupNav?.();
+    cleanupNav = undefined;
+
+    const header = document.querySelector<HTMLElement>(".site-header");
+    const inner = header?.querySelector<HTMLElement>(".header-inner");
+    const nav = header?.querySelector<HTMLElement>(".site-nav");
+    const button = header?.querySelector<HTMLButtonElement>(".menu-button");
+    const menu = header?.querySelector<HTMLElement>("#site-menu");
+
+    if (!header || !inner || !nav || !button || !menu) return;
+
+    const supportsPopover = Object.hasOwn(HTMLElement.prototype, "popover");
+    const controller = new AbortController();
+    const { signal } = controller;
+    let lastCollapsedWidth = 0;
+
+    const isMenuOpen = () =>
+      supportsPopover ? menu.matches(":popover-open") : menu.classList.contains(":popover-open");
+
+    const openMenu = () => {
+      if (!menu.hasAttribute("popover")) return;
+      if (supportsPopover) {
+        if (!menu.matches(":popover-open")) menu.showPopover();
+      } else {
+        menu.classList.add(":popover-open");
+        button.setAttribute("aria-expanded", "true");
+      }
+    };
+
+    const closeMenu = (restoreFocus = false) => {
+      if (supportsPopover) {
+        if (menu.matches(":popover-open")) menu.hidePopover();
+      } else {
+        menu.classList.remove(":popover-open");
+        button.setAttribute("aria-expanded", "false");
+        if (restoreFocus) button.focus();
+      }
+    };
+
+    const syncLayout = () => {
+      const wasOpen = isMenuOpen();
+      header.classList.add("is-measuring", "is-wide");
+      menu.removeAttribute("popover");
+      menu.classList.remove(":popover-open");
+
+      const fits = inner.scrollWidth <= inner.clientWidth;
+
+      if (fits) {
+        button.setAttribute("aria-expanded", "false");
+        lastCollapsedWidth = 0;
+      } else {
+        header.classList.remove("is-wide");
+        menu.setAttribute("popover", "auto");
+        lastCollapsedWidth = header.clientWidth;
+        if (wasOpen) {
+          openMenu();
+        } else {
+          button.setAttribute("aria-expanded", "false");
+        }
+      }
+
+      requestAnimationFrame(() => {
+        header.classList.remove("is-measuring");
+      });
+    };
+
+    if (supportsPopover) {
+      menu.addEventListener(
+        "toggle",
+        (event) => {
+          const state = (event as ToggleEvent).newState;
+          button.setAttribute("aria-expanded", state === "open" ? "true" : "false");
+        },
+        { signal },
+      );
+    } else {
+      button.addEventListener(
+        "click",
+        () => {
+          if (!menu.hasAttribute("popover")) return;
+          if (isMenuOpen()) closeMenu();
+          else openMenu();
+        },
+        { signal },
+      );
+
+      document.addEventListener(
+        "click",
+        (event) => {
+          if (isMenuOpen() && event.target instanceof Node && !nav.contains(event.target)) {
+            closeMenu();
+          }
+        },
+        { signal },
+      );
+
+      document.addEventListener(
+        "keydown",
+        (event) => {
+          if (event.key === "Escape" && isMenuOpen()) {
+            closeMenu(true);
+          }
+        },
+        { signal },
+      );
+    }
+
+    menu.addEventListener(
+      "click",
+      (event) => {
+        if (event.target instanceof Element && event.target.closest("a") && menu.hasAttribute("popover")) {
+          closeMenu();
+        }
+      },
+      { signal },
+    );
+
+    const observer = new ResizeObserver(() => {
+      if (header.classList.contains("is-wide") || header.clientWidth > lastCollapsedWidth) {
+        syncLayout();
+      }
+    });
+    observer.observe(header);
+    observer.observe(menu);
+
+    syncLayout();
+    document.fonts?.ready.then(() => {
+      if (!signal.aborted) syncLayout();
+    });
+
+    cleanupNav = () => {
+      controller.abort();
+      observer.disconnect();
+    };
+  }
+
+  initHeaderNav();
+  document.addEventListener("astro:page-load", initHeaderNav);
+  document.addEventListener("astro:before-swap", () => {
+    cleanupNav?.();
+    cleanupNav = undefined;
+  });
+</script>

@@ -13,7 +13,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("header navigation lists the five sections in order", async ({ page }) => {
-  const links = page.getByRole("navigation", { name: "Secciones" }).getByRole("link");
+  const nav = page.getByRole("navigation", { name: "Secciones" });
+  const menuButton = nav.getByRole("button", { name: "Menú" });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+  }
+  const links = nav.getByRole("link");
   await expect(links).toHaveCount(NAV_LINKS.length);
   for (const [index, [name, href]] of NAV_LINKS.entries()) {
     await expect(links.nth(index)).toHaveText(name);
@@ -22,16 +27,56 @@ test("header navigation lists the five sections in order", async ({ page }) => {
   await expect(page.locator("header").getByRole("link", { name: "Gino Lencina" })).toBeVisible();
 });
 
-for (const width of [360, 375, 390]) {
-  test(`all five links fit in one row at ${width} pixels`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    const nav = page.getByRole("navigation", { name: "Secciones" });
-    await expect(nav.getByRole("link")).toHaveCount(5);
+test("header adapts between inline desktop nav and collapsed mobile button", async ({ page }, testInfo) => {
+  const nav = page.getByRole("navigation", { name: "Secciones" });
+  const menuButton = nav.getByRole("button", { name: "Menú" });
+  if (testInfo.project.name === "desktop") {
+    await expect(menuButton).toBeHidden();
     const layout = await nav.evaluate((element) => ({
       fits: element.scrollWidth <= element.clientWidth,
       rows: new Set([...element.querySelectorAll("a")].map((link) => link.getBoundingClientRect().top)).size,
     }));
     expect(layout).toEqual({ fits: true, rows: 1 });
+  } else {
+    await expect(menuButton).toBeVisible();
+    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+  }
+});
+
+for (const width of [360, 375, 390]) {
+  test(`narrow header collapses cleanly into a single row with a popover menu at ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const header = page.locator("header.site-header");
+    const brand = header.getByRole("link", { name: "Gino Lencina" });
+    const menuButton = header.getByRole("button", { name: "Menú" });
+    const menu = page.locator("#site-menu");
+
+    await expect(menuButton).toBeVisible();
+    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+    await expect(menu).toBeHidden();
+
+    const brandBox = (await brand.boundingBox())!;
+    const buttonBox = (await menuButton.boundingBox())!;
+    expect(buttonBox.width).toBeGreaterThanOrEqual(44);
+    expect(buttonBox.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(brandBox.y + brandBox.height / 2 - (buttonBox.y + buttonBox.height / 2))).toBeLessThanOrEqual(8);
+
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    await menuButton.click();
+    await expect(menuButton).toHaveAttribute("aria-expanded", "true");
+    await expect(menu).toBeVisible();
+
+    const menuBox = (await menu.boundingBox())!;
+    expect(menuBox.x).toBeGreaterThanOrEqual(0);
+    expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(width);
+    expect(menuBox.y).toBeGreaterThanOrEqual(buttonBox.y + buttonBox.height - 2);
+
+    await page.keyboard.press("Escape");
+    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
+    await expect(menu).toBeHidden();
   });
 }
 
@@ -63,7 +108,7 @@ test("there is no theme toggle in the single light theme", async ({ page }) => {
 
 test("hero introduces Gino with role, availability, location and direct actions", async ({ page }) => {
   const hero = page.locator("#inicio");
-  await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Hola, soy Gino Lencina");
+  await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Hola, soy Gino");
   await expect(hero).toContainText("Desarrollador Full Stack — Java, Spring Boot y React");
   await expect(hero).toContainText("Disponible para trabajar");
   await expect(hero).toContainText("San Miguel, Buenos Aires");

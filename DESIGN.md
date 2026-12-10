@@ -52,7 +52,7 @@ Bricolage Grotesque Variable da voz a títulos y encabezados de tarjetas; Onest 
 
 ## Layout
 
-La portada comparte un eje de lectura con las demás páginas. El menú conserva cinco enlaces directos en una fila a 360, 375 y 390 px. El abanico pasa a una grilla de dos columnas a 760 px o menos; Proyectos y los grupos de habilidades pasan a una columna en móvil. El caso de estudio y la 404 mantienen una salida visible antes del contenido largo.
+La portada comparte un eje de lectura con las demás páginas. El menú muestra cinco enlaces directos en una fila en escritorio y colapsa en un botón `Menú` con popover nativo dentro de un encabezado de una fila en pantallas angostas (`360–390 px`). El abanico pasa a una grilla de dos columnas a 760 px o menos; Proyectos y los grupos de habilidades pasan a una columna en móvil. El caso de estudio y la 404 mantienen una salida visible antes del contenido largo.
 
 ## Elevation & Depth
 
