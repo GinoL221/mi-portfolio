@@ -22,6 +22,39 @@ test("header navigation lists the five sections in order", async ({ page }) => {
   await expect(page.locator("header").getByRole("link", { name: "Gino Lencina" })).toBeVisible();
 });
 
+for (const width of [360, 375, 390]) {
+  test(`all five links fit in one row at ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const nav = page.getByRole("navigation", { name: "Secciones" });
+    await expect(nav.getByRole("link")).toHaveCount(5);
+    const layout = await nav.evaluate((element) => ({
+      fits: element.scrollWidth <= element.clientWidth,
+      rows: new Set([...element.querySelectorAll("a")].map((link) => link.getBoundingClientRect().top)).size,
+    }));
+    expect(layout).toEqual({ fits: true, rows: 1 });
+  });
+}
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`tapping a fan card respects ${reducedMotion} motion`, async ({ browser, page }) => {
+    const touch = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 }, reducedMotion });
+    try {
+      await touch.goto(page.url());
+      const card = touch.locator("#inicio .fan > .card").first();
+      const resting = await card.evaluate((element) => getComputedStyle(element).transform);
+      await card.tap();
+      await expect(card).toBeFocused();
+      if (reducedMotion === "reduce") {
+        await expect(card).toHaveCSS("transform", resting);
+      } else {
+        await expect(card).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -6)");
+      }
+    } finally {
+      await touch.close();
+    }
+  });
+}
+
 test("there is no theme toggle in the single light theme", async ({ page }) => {
   await expect(page.getByRole("button", { name: /tema/i })).toHaveCount(0);
   const background = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);

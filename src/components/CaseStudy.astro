@@ -28,7 +28,7 @@ const { Content } = await render(project);
     <div class="image"><Image src={heroImage()} alt={`Captura de pantalla de ${title}`} /></div>
   </div>
   <div class="case-study-content"><Content /></div>
-  <div class="closing"><h2>¿Trabajamos juntos?</h2><p>Hablemos de tu próximo proyecto.</p><a class="button primary" href={`mailto:${SITE_EMAIL}`}>Contactar</a><a class="back" href="/#proyectos">Volver a proyectos</a></div>
+  <div class="closing"><h2>¿Trabajamos juntos?</h2><p>Hablemos de tu próximo proyecto.</p><div class="closing-actions"><a class="button primary" href={`mailto:${SITE_EMAIL}`}>Contactar</a><a class="back" href="/#proyectos">Volver a proyectos</a></div></div>
 </article>
 
 <style>
@@ -43,7 +43,8 @@ const { Content } = await render(project);
   .case-study-content :global(h2){font-size:2rem}.case-study-content :global(h3){font-size:1.45rem}
   .case-study-content :global(p),.case-study-content :global(ul),.case-study-content :global(ol){margin:0 0 1.2em}.case-study-content :global(ul),.case-study-content :global(ol){padding-left:1.5em}.case-study-content :global(li){margin:.35em 0}
   .case-study-content :global(a){color:var(--violet-ink);text-underline-offset:4px}.case-study-content :global(code){background:#f1effc;color:var(--ink);padding:.15em .35em;border-radius:5px}.case-study-content :global(pre){overflow:auto;background:var(--ink)!important;color:white;padding:20px;border-radius:18px;margin:0 0 1.2em}.case-study-content :global(pre code){background:transparent;color:inherit;padding:0}
-  .closing{max-width:70ch;margin:0 auto;padding:32px;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59}.closing h2{font-family:var(--display);font-size:2rem;font-weight:800}.closing p{margin:8px 0 20px;color:var(--ink-2)}.back{display:inline-flex;align-items:center;min-height:44px;margin-left:18px;font-weight:700;text-underline-offset:4px}
-  @media(max-width:760px){.lead{grid-template-columns:minmax(0,1fr);padding:24px;gap:28px}.image{transform:rotate(1deg)}.closing{padding:24px}.back{margin-left:0;margin-right:18px}}
+  .closing-actions{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
+  .closing{max-width:70ch;margin:0 auto;padding:32px;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59}.closing h2{font-family:var(--display);font-size:2rem;font-weight:800}.closing p{margin:8px 0 20px;color:var(--ink-2)}.back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-underline-offset:4px}
+  @media(max-width:760px){.lead{grid-template-columns:minmax(0,1fr);padding:24px;gap:28px}.image{transform:rotate(1deg)}.closing{padding:24px}}
   @media(prefers-reduced-motion:reduce){.image{transition:none}.lead:hover .image,.lead:focus-within .image{transform:none}}
 </style>
