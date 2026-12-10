@@ -1,93 +1,77 @@
 ---
 name: Portfolio de Gino Lencina
-description: Portfolio profesional con una primera pantalla en azul profundo y neutros.
+description: Un portfolio claro y cercano, con un abanico de tarjetas como gesto visual distintivo.
 colors:
-  hero-light: "#f4f6fa"
-  hero-dark: "#101c2c"
+  paper: "#ffffff"
+  ink: "#18181b"
+  ink-2: "#3f3f46"
+  ink-3: "#5b5b66"
+  violet: "#6d5dfc"
+  violet-ink: "#4f3fe0"
+  violet-soft: "#f1effc"
+  peach: "#ffb4a2"
+  mint: "#c6f6d5"
+  line: "#e7e5ee"
 typography:
+  display:
+    fontFamily: "Bricolage Grotesque Variable, sans-serif"
+    fontWeight: 800
   body:
-    fontFamily: "Onest Variable, system-ui, sans-serif"
+    fontFamily: "Onest Variable, sans-serif"
+rounded:
+  card: "18px"
+  action: "14px"
+  chip: "9px"
+spacing:
+  page-max: "1200px"
+  desktop-gutter: "32px"
+  mobile-gutter: "16px"
+  control-min: "44px"
 ---
 
 # Design System: Portfolio de Gino Lencina
 
 ## Overview
 
-**Creative North Star: "Portfolio profesional claro"**
+**Creative North Star: "Abanico de tarjetas"**
 
-La dirección acordada es sobria y cercana: la presentación personal y la evidencia de los proyectos tienen prioridad sobre la decoración. El proyecto destacado relaciona sus tecnologías con una decisión técnica y permite profundizar en el caso de estudio.
-
-La paleta azul y neutra se aplica a la primera pantalla y a los acentos de navegación, proyectos, experiencia, educación, certificaciones, Sobre mí y enlaces del pie. Se conservan los fondos y estilos que no se describen aquí; esto no implica una remodelación visual completa.
+La presentación personal se entiende antes de interactuar. Las tarjetas le dan personalidad al saludo y reúnen foto, disponibilidad, stack y ubicación. Debajo, los proyectos demuestran el trabajo con capturas y enlaces reales.
 
 **Key Characteristics:**
-- Presentación personal y foto visibles.
-- Proyecto destacado vinculado a una decisión técnica real.
-- Opciones de tema claro y oscuro.
-- Controles discretos y sombras puntuales.
+- Tema claro único, con tinta oscura sobre blanco.
+- Tipografía expresiva en títulos y tranquila en la lectura.
+- Tarjetas táctiles en menta, durazno y violeta.
 
 ## Colors
 
-La primera pantalla usa fondos neutros claros y azul profundo oscuro. Los acentos principales son `#1e40af` en tema claro y `#93c5fd` en tema oscuro. Los fondos de las tarjetas y secciones conservan sus estilos existentes.
-
-Las fechas y textos secundarios usan neutros con contraste suficiente. Los estados informativos de Educación usan los acentos azules sin cambiar su contenido.
+`paper` e `ink` sostienen la lectura. `violet` marca el foco y `violet-ink` se usa donde el acento necesita más contraste, como en el nombre y la tarjeta de ubicación. Menta, durazno y violeta suave distinguen tarjetas sin sustituir los rótulos.
 
 ## Typography
 
-Onest Variable es la fuente principal, con `system-ui` y `sans-serif` como alternativas. El título visible es el nombre. El rol aparece una sola vez, debajo, con más peso que el texto descriptivo. El título de la pestaña conserva la barra. El proyecto destacado emplea un título secundario y texto de apoyo.
+Bricolage Grotesque Variable da voz a títulos y encabezados de tarjetas; Onest Variable se usa para texto y controles. Las fechas de experiencia y formación usan cifras tabulares. El caso de estudio limita la medida de lectura a 70 caracteres tipográficos (`70ch`).
 
 ## Layout
 
-La primera pantalla usa una columna en móvil y dos desde el breakpoint `md` de Tailwind. El perfil, los enlaces de contacto y el proyecto destacado permanecen en orden de lectura lógico. La barra de navegación puede ocupar más de una fila cuando el ancho es reducido. Las páginas de detalle y 404 reservan espacio superior para la navegación fija, de modo que el contenido de retorno no quede debajo de la barra.
+La portada comparte un eje de lectura con las demás páginas. El menú conserva cinco enlaces directos en una fila a 360, 375 y 390 px. El abanico pasa a una grilla de dos columnas a 760 px o menos; Proyectos y los grupos de habilidades pasan a una columna en móvil. El caso de estudio y la 404 mantienen una salida visible antes del contenido largo.
 
 ## Elevation & Depth
 
-El proyecto destacado usa una sombra suave y borde para separarse del fondo. Las etiquetas y enlaces de contacto mantienen un tratamiento contenido.
+Las sombras difusas con desplazamiento separan tarjetas y capturas del fondo. En el abanico, la tarjeta interactuada se levanta y endereza; en móvil el gesto es más corto. Con movimiento reducido, el abanico permanece estático y el foco sigue visible.
 
 ## Shapes
 
-La foto y las etiquetas son redondeadas; el panel de la primera pantalla y la tarjeta del proyecto tienen esquinas redondeadas. Las tecnologías y la decisión técnica se separan con el borde de esa sección, sin una línea colgante.
+Las tarjetas tienen esquinas suaves, las acciones esquinas menores y las etiquetas curvas más pequeñas. El avatar es circular; la foto principal se mantiene rectangular dentro del abanico.
 
 ## Components
 
-### Navegación
-
-Barra fija con enlaces en el mismo orden de lectura de la página: Inicio, Proyectos, Experiencia, Educación, Habilidades, Certificaciones y Sobre mí. Contacto queda al final porque abre el correo y no es una sección. Incluye el control de tema. En móvil los elementos se distribuyen en varias filas en lugar de quedar recortados. Una superficie sólida separa la barra del contenido en móvil y escritorio; en móvil conserva contorno y sombra suaves. Los enlaces y el control comparten un acento de interacción: azul `#1e40af` en tema claro y azul `#93c5fd` en tema oscuro; el enlace de la sección activa usa el mismo acento. Los enlaces conservan un foco visible al navegar con teclado. Si el sistema pide menos movimiento, la barra no cambia de forma al desplazar y las transiciones decorativas quedan quietas.
-
-### Experiencia
-
-La línea temporal mantiene la información laboral legible en ambos temas. Los cargos usan el acento azul de la navegación (`#1e40af` en claro y `#93c5fd` en oscuro); las fechas usan neutros con contraste suficiente.
-
-### Educación
-
-Las fechas usan tonos neutros legibles; los estados informativos usan el azul de la paleta (`#1e40af` en claro y `#93c5fd` en oscuro), sin cambiar el contenido del estado.
-
-### Certificaciones
-
-Las fechas usan neutros con contraste suficiente para leerse junto a los nombres e instituciones en ambos temas.
-
-### Sobre mí
-
-Los fragmentos destacados usan el acento azul (`#1e40af` en claro y `#93c5fd` en oscuro). El detalle detrás de la foto conserva un neutro en claro y usa un matiz azul sutil en oscuro.
-
-### Proyecto destacado
-
-En la lista, el caso con decisión técnica conserva la presentación completa. Los demás proyectos quedan en un grupo secundario, sin captura, para no competir con esa evidencia. El destacado presenta el nombre, una descripción, tecnologías, una decisión técnica y un enlace al caso de estudio. Se muestra si el proyecto existe, no está en borrador y tiene una descripción breve del caso. El enlace destacado y los botones de proyectos usan un contorno de foco de 2 px, separado 2 px, azul `#1e40af` en claro y `#93c5fd` en oscuro. Esos controles, las pastillas de contacto y los enlaces sueltos del pie miden al menos 44 px. El nombre dentro de la frase de copyright queda en línea.
-
-### Acciones de retorno
-
-Los enlaces «Volver a proyectos» del caso de estudio y «Volver al inicio» de 404 usan un contorno de foco de 2 px, separado 2 px, en el acento azul del tema: `#1e40af` en claro y `#93c5fd` en oscuro.
-
-### Contacto y etiquetas
-
-Los enlaces a perfiles y correo se muestran como controles redondeados, con hover de inversión neutra y foco de teclado azul: `#1e40af` en tema claro y `#93c5fd` en tema oscuro. Los enlaces del pie mantienen el subrayado y usan los mismos acentos azules al pasar el cursor. El pie hereda el fondo continuo de la página, sin una superficie independiente, y conserva una separación breve del contenido anterior. En móvil, los enlaces Inicio y Contacto se centran sobre el copyright, también centrado; en escritorio el copyright queda a la izquierda y los enlaces a la derecha. La legibilidad se define en los colores del texto, no con opacidad sobre todo el contenedor. Las tecnologías aparecen como etiquetas informativas, no como filtros interactivos. En la lista de Proyectos, su estado hover usa el mismo acento azul de la navegación en cada tema; las etiquetas de otras secciones conservan sus estilos propios.
+- **Navegación:** avatar y nombre como enlace a inicio, más Proyectos, Experiencia, Formación, Sobre mí y Contacto.
+- **Acciones:** fondo oscuro para la acción principal; fondo violeta suave para la secundaria de portada. Los enlaces de retorno nombran su destino.
+- **Abanico:** cuatro tarjetas que no requieren interacción para leer su contenido. En la 404, una versión breve ofrece volver a Proyectos.
+- **Proyectos y habilidades:** capturas reales y etiquetas de tecnologías; Dental Clinic lidera Proyectos, sin ocupar el saludo.
 
 ## Do's and Don'ts
 
-### Do
-- Mantener legibles el perfil, los proyectos y sus enlaces en móvil y escritorio.
-- Conservar ambos temas y mostrar decisiones técnicas respaldadas por contenido real.
-- Verificar la navegación por teclado y el contraste antes de cerrar cambios visuales.
-
-### Don't
-- No añadir decoración que distraiga del contenido.
-- No presentar una captura o una revisión manual puntual como una auditoría completa de accesibilidad.
+- Usá foco visible, contraste suficiente y blancos táctiles amplios en controles independientes.
+- Conservá la lectura y las acciones aunque no haya movimiento.
+- No uses el color como única señal ni reemplaces capturas reales por decoración.
+- No presentes capturas ni un chequeo puntual como una auditoría completa de accesibilidad.
