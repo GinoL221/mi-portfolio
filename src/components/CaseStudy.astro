@@ -21,8 +21,8 @@ const { Content } = await render(project);
       <ul class="tags" aria-label="Tecnologías">{tags.map((key) => <li>{TAGS[key as keyof typeof TAGS]?.name ?? key}</li>)}</ul>
       {metrics && metrics.length > 0 && <ul class="metrics" aria-label="Resultados">{metrics.map(({ value, label }) => <li><strong>{value}</strong> {label}</li>)}</ul>}
       <div class="case-actions">
-        {github && <a class="button primary" href={github}>Código</a>}
-        {link && link !== github && <a class="button secondary" href={link}>Sitio web</a>}
+        {link && link !== github && <a class="button primary" href={link}>Demo en vivo</a>}
+        {github && <a class:list={["button", link && link !== github ? "secondary" : "primary"]} href={github}>Código</a>}
       </div>
     </div>
     <div class="image"><Image src={heroImage()} alt={`Captura de pantalla de ${title}`} /></div>
@@ -43,6 +43,10 @@ const { Content } = await render(project);
   .case-study-content :global(h2){font-size:2rem}.case-study-content :global(h3){font-size:1.45rem}
   .case-study-content :global(p),.case-study-content :global(ul),.case-study-content :global(ol){margin:0 0 1.2em}.case-study-content :global(ul),.case-study-content :global(ol){padding-left:1.5em}.case-study-content :global(li){margin:.35em 0}
   .case-study-content :global(a){color:var(--violet-ink);text-underline-offset:4px}.case-study-content :global(code){background:#f1effc;color:var(--ink);padding:.15em .35em;border-radius:5px}.case-study-content :global(pre){overflow:auto;background:var(--ink)!important;color:white;padding:20px;border-radius:18px;margin:0 0 1.2em}.case-study-content :global(pre code){background:transparent;color:inherit;padding:0}
+  .case-study-content :global(table){display:block;overflow-x:auto;max-width:100%;border-collapse:collapse;margin:0 0 1.4em;font-size:.92rem}
+  .case-study-content :global(th),.case-study-content :global(td){padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  .case-study-content :global(td code){white-space:nowrap}
+  .case-study-content :global(th){background:#f8f7fc;color:var(--ink);font-weight:700;white-space:nowrap}
   .closing-actions{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
   .closing{max-width:70ch;margin:0 auto;padding:32px;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59}.closing h2{font-family:var(--display);font-size:2rem;font-weight:800}.closing p{margin:8px 0 20px;color:var(--ink-2)}.back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-underline-offset:4px}
   @media(max-width:760px){.lead{grid-template-columns:minmax(0,1fr);padding:24px;gap:28px}.image{transform:rotate(1deg)}.closing{padding:24px}}

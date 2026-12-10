@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 test("case study provides readable content and a return link", async ({ page }) => {
   await page.goto("/projects/dental-clinic");
   await expect(page.getByRole("link", { name: "Volver a proyectos" }).first()).toHaveAttribute("href", "/#proyectos");
+  await expect(page.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://dental-clinic.ginolencina.com.ar");
+  await expect(page.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/Dental-Clinic");
   await expect(page.locator(".case-study-content h2").first()).toBeVisible();
   await expect(page.locator(".case-study-content :not(pre) > code").first()).toBeVisible();
 });

@@ -25,12 +25,12 @@ const projectImage = (image: string) => {
       </ul>
       <div class="project-actions">
         <a class="btn primary" href="/projects/dental-clinic">Ver caso de estudio</a>
+        {lead.data.link && lead.data.link !== lead.data.github && <a class="project-link" href={lead.data.link}>Demo en vivo</a>}
         {lead.data.github && <a class="project-link" href={lead.data.github}>Código</a>}
-        {lead.data.link && lead.data.link !== lead.data.github && <a class="project-link" href={lead.data.link}>Sitio web</a>}
       </div>
     </div>
     <div class="project-lead-image">
-      <Image src={projectImage(lead.data.image)} alt="Captura de la página principal de Dental Clinic" />
+      <Image src={projectImage(lead.data.image)} alt="Captura del dashboard operativo de Dental Clinic" />
     </div>
   </aside>
 )}

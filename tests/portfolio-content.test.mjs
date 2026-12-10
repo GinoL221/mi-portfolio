@@ -53,14 +53,21 @@ test("the missing page number is solid text", () => {
   assert.doesNotMatch(missing, /bg-clip-text|bg-gradient-to-b/);
 });
 
-test("the case study describes the remaining eval uses", () => {
-  assert.match(caseStudy, /Usos de eval\(\) restantes/);
+test("the case study explains the product, live demo roles and security hardening", () => {
+  assert.match(caseStudy, /dental-clinic\.ginolencina\.com\.ar/);
+  assert.match(caseStudy, /ADMIN/);
+  assert.match(caseStudy, /DENTIST/);
+  assert.match(caseStudy, /PATIENT/);
+  assert.match(caseStudy, /httpOnly/);
+  assert.match(caseStudy, /eval\(\)/);
 });
 
-test("a repository is not presented as a separate website", () => {
+test("the featured project links to both its live demo and GitHub repository", () => {
   assert.ok(featured);
+  assert.match(featured, /Demo en vivo/);
+  assert.match(featured, /href="https:\/\/dental-clinic\.ginolencina\.com\.ar"/);
   assert.match(featured, /Código/);
-  assert.doesNotMatch(featured, /Sitio web/i);
+  assert.match(featured, /href="https:\/\/github\.com\/GinoL221\/Dental-Clinic"/);
 });
 
 test("projects with distinct website links retain them", () => {

@@ -138,6 +138,7 @@ test("projects lead with Dental Clinic and keep the other projects as articles",
   const featured = projects.getByRole("complementary", { name: "Proyecto destacado" });
   await expect(featured).toContainText("Dental Clinic");
   await expect(featured.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/dental-clinic");
+  await expect(featured.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://dental-clinic.ginolencina.com.ar");
   const others = projects.locator("article");
   expect(await others.count()).toBeGreaterThanOrEqual(3);
   for (const article of await others.all()) {
