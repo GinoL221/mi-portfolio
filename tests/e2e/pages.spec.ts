@@ -9,6 +9,14 @@ test("case study provides readable content and a return link", async ({ page }) 
   await expect(page.locator(".case-study-content :not(pre) > code").first()).toBeVisible();
 });
 
+test("Mundo-3D case study links its demo and code", async ({ page }) => {
+  await page.goto("/projects/mundo-3d");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Mundo-3D");
+  await expect(page.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://mundo-3d.pages.dev");
+  await expect(page.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/Mundo-3D");
+  await expect(page.locator(".case-study-content h2").first()).toBeVisible();
+});
+
 test("404 provides a heading and return home", async ({ page }) => {
   await page.goto("/missing-page");
   await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();

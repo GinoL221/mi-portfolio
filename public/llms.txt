@@ -14,6 +14,7 @@ Portfolio: https://ginolencina-dev.netlify.app/
 ## Proyectos
 
 - [Dental Clinic — caso de estudio](https://ginolencina-dev.netlify.app/projects/dental-clinic): sistema de gestión para clínicas dentales en producción con Java 21, Spring Boot 4.1, Spring Security y SvelteKit 2. Demo: https://dental-clinic.ginolencina.com.ar · Código: https://github.com/GinoL221/Dental-Clinic
+- [Mundo-3D — caso de estudio](https://ginolencina-dev.netlify.app/projects/mundo-3d): tienda de piezas impresas en 3D con demo interactiva y sesiones aisladas, hecha con Astro, TypeScript, Node.js y Express. Demo: https://mundo-3d.pages.dev · Código: https://github.com/GinoL221/Mundo-3D
 - [Movies App](https://peliradar.netlify.app/): explorador de películas que consume una API REST pública, hecho con React y JavaScript. Código: https://github.com/GinoL221/Buscador_Peliculas
 - [Spotify Clone](https://stremingmusic.netlify.app/): reproductor de música con Astro y React. Código: https://github.com/GinoL221/Spotify-clon
 - [Mercado Liebre](https://super-jelly-27eda1.netlify.app/): maquetación de un e-commerce con HTML5, CSS3 y JavaScript. Código: https://github.com/GinoL221/Mercado_Liebre

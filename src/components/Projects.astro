@@ -39,7 +39,7 @@ const projectImage = (image: string) => {
   <section class="other-projects" aria-label="Otros proyectos">
     <h3>Otros proyectos</h3>
     <div class="project-grid">
-      {others.map(({ data }) => (
+      {others.map(({ id, data }) => (
         <article class="project-card">
           <Image src={projectImage(data.image)} alt={`Captura de ${data.title}`} />
           <div class="project-card-body">
@@ -49,6 +49,7 @@ const projectImage = (image: string) => {
               {data.tags.map((key) => <li>{TAGS[key as keyof typeof TAGS]?.name ?? key}</li>)}
             </ul>
             <footer>
+              {data.tagline && <a class="project-link" href={`/projects/${id}`}>Ver caso de estudio</a>}
               {data.github && <a class="project-link" href={data.github}>Código</a>}
               {data.link && data.link !== data.github && <a class="project-link" href={data.link}>Sitio web</a>}
             </footer>

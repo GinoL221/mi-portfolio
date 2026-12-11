@@ -4,7 +4,7 @@ description: "Clon funcional del reproductor de Spotify desarrollado con Astro y
 link: "https://stremingmusic.netlify.app/"
 github: "https://github.com/GinoL221/Spotify-clon"
 image: "spotify-clone.webp"
-order: 3
+order: 4
 tags:
   - astro
   - react
