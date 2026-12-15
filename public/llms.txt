@@ -9,7 +9,7 @@ Portfolio: https://ginolencina-dev.netlify.app/
 - Rol: Desarrollador Full Stack — Java, Spring Boot y React.
 - Ubicación: San Miguel, Buenos Aires, Argentina.
 - Disponibilidad: disponible para trabajar.
-- Stack principal: Java, Spring Boot, Spring Security, React, MySQL, Node.js, Tailwind CSS, REST API, JWT.
+- Stack principal: Java, Spring Boot, Spring Security, React, TypeScript, SvelteKit, MySQL, Node.js, Tailwind CSS, Docker, Playwright, REST API, JWT.
 
 ## Proyectos
 

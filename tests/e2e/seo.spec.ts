@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-for (const [path, type] of [["/", "Person"], ["/projects/dental-clinic", "SoftwareApplication"]] as const) {
+for (const [path, type] of [["/", "Person"], ["/projects/dental-clinic", "SoftwareApplication"], ["/projects/mundo-3d", "SoftwareApplication"]] as const) {
   test(`${path} contains ${type} structured data`, async ({ page }) => {
     await page.goto(path);
     const data = await page.locator('script[type="application/ld+json"]').allTextContents();

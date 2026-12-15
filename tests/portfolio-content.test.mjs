@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 const home = readFileSync("dist/index.html", "utf8");
 const caseStudy = readFileSync("dist/projects/dental-clinic/index.html", "utf8");
+const mundoCaseStudy = readFileSync("dist/projects/mundo-3d/index.html", "utf8");
 const missing = readFileSync("dist/404.html", "utf8");
 const featured = home.match(/<aside\b[^>]*aria-label="Proyecto destacado"[\s\S]*?<\/aside>/)?.[0];
 const articles = [...home.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)].map(([article]) => article);
@@ -79,4 +80,22 @@ test("the Spotify project links to its existing repository", () => {
   assert.ok(article);
   assert.match(article, /href="https:\/\/github\.com\/GinoL221\/Spotify-clon"/);
   assert.doesNotMatch(article, /github\.com\/GinoL221\/spotify-clone/);
+});
+
+test("Mundo-3D appears in secondary projects with case study, live demo and repo links", () => {
+  const secondary = home.split('aria-label="Otros proyectos"')[1];
+  assert.ok(secondary);
+  assert.match(secondary, /Mundo-3D/);
+  assert.match(secondary, /href="\/projects\/mundo-3d"[^>]*>Ver caso de estudio/);
+  assert.match(secondary, /href="https:\/\/mundo-3d\.pages\.dev"[^>]*>Demo en vivo/);
+  assert.match(secondary, /href="https:\/\/github\.com\/GinoL221\/Mundo-3D"[^>]*>Código/);
+});
+
+test("the Mundo-3D case study explains the isolated demo roles, metrics and uses neutral Spanish", () => {
+  assert.match(mundoCaseStudy, /mundo-3d\.pages\.dev/);
+  assert.match(mundoCaseStudy, /comprador/);
+  assert.match(mundoCaseStudy, /taller/);
+  assert.match(mundoCaseStudy, /administrador/);
+  assert.match(mundoCaseStudy, /Aisladas/);
+  assert.doesNotMatch(home + mundoCaseStudy, /\b(entrás|probás)\b/i);
 });

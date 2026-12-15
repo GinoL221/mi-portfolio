@@ -50,8 +50,8 @@ const projectImage = (image: string) => {
             </ul>
             <footer>
               {data.tagline && <a class="project-link" href={`/projects/${id}`}>Ver caso de estudio</a>}
+              {data.link && data.link !== data.github && <a class="project-link" href={data.link}>{data.tagline ? "Demo en vivo" : "Sitio web"}</a>}
               {data.github && <a class="project-link" href={data.github}>Código</a>}
-              {data.link && data.link !== data.github && <a class="project-link" href={data.link}>Sitio web</a>}
             </footer>
           </div>
         </article>
@@ -64,8 +64,9 @@ const projectImage = (image: string) => {
   .project-card-body > p {
     display: -webkit-box;
     -webkit-line-clamp: 4;
+    line-clamp: 4;
     -webkit-box-orient: vertical;
-    overflow: hidden;
+    overflow: clip;
   }
   .project-lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:36px;margin:32px 0 0;padding:40px;border-radius:18px;background:#f1effc;box-shadow:0 18px 36px -24px #18181b59}
   .project-lead h3,.other-projects h3,.project-card h4{font-family:var(--display);font-weight:800;letter-spacing:-.02em;line-height:1.1}
@@ -81,8 +82,8 @@ const projectImage = (image: string) => {
   .project-link:hover{color:var(--violet-ink)}
   .other-projects{margin-top:72px}
   .other-projects h3{font-size:28px;margin-bottom:24px}
-  .project-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-  .project-card{display:flex;flex-direction:column;min-width:0;overflow:hidden;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59;transition:transform .55s var(--ease),box-shadow .4s var(--ease)}
+  .project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+  .project-card{display:flex;flex-direction:column;min-width:0;overflow:clip;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59;transition:transform .55s var(--ease),box-shadow .4s var(--ease)}
   .project-card:nth-child(3n+2){background:var(--peach)}
   .project-card:nth-child(3n){background:#f1effc}
   .project-card:hover,.project-card:focus-within{transform:translateY(-6px);box-shadow:0 24px 40px -24px #18181b73}
@@ -90,7 +91,6 @@ const projectImage = (image: string) => {
   .project-card-body{display:flex;flex-direction:column;flex:1;padding:24px}
   .project-card h4{font-size:22px}
   .project-card footer{margin-top:auto;padding-top:20px}
-  @media(max-width:900px){.project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:760px){.project-lead{grid-template-columns:minmax(0,1fr);padding:24px;gap:28px}.project-lead-image{transform:rotate(1deg)}.project-grid{grid-template-columns:minmax(0,1fr)}}
   @media(prefers-reduced-motion:reduce){.project-lead-image,.project-card{transition:none}.project-lead:hover .project-lead-image,.project-lead:focus-within .project-lead-image{transform:none}.project-card:hover,.project-card:focus-within{transform:none}}
 </style>

@@ -25,18 +25,21 @@ npm_config_cache="$PWD/.astro/npm-cache" npm ci
 npm_config_cache="$PWD/.astro/npm-cache" PLAYWRIGHT_BROWSERS_PATH="$PWD/.astro/playwright-browsers" npx playwright install --only-shell chromium
 ```
 
-Ejecutá `npm run test:e2e` para compilar el sitio y verificar navegación, paleta, foco de teclado, tema y caso de estudio en ambos temas y en varios tamaños de pantalla. Las pruebas inician una vista previa local en el puerto 4342 y requieren que esté libre.
+Ejecutá `npm run test:e2e` para compilar el sitio y verificar navegación, paleta, foco de teclado y casos de estudio en varios tamaños de pantalla. Las pruebas inician una vista previa local en el puerto 4342 y requieren que esté libre.
 
 ## 📂 Secciones
 
-- **Inicio** → Presentación y disponibilidad laboral  
-- **Sobre mí** → Perfil profesional y formación  
-- **Proyectos** → Listado de mis proyectos destacados con enlaces a GitHub y demos  
-- **Contacto** → Links a mis redes y email  
+- **Inicio** → Presentación, disponibilidad y abanico de tarjetas
+- **Proyectos** → Caso de estudio destacado y otros proyectos
+- **Experiencia y habilidades** → Trayectoria y stack agrupado por capa
+- **Formación** → Educación formal y certificaciones
+- **Sobre mí** → Perfil profesional
+- **Contacto** → Links a redes y email
 
 ## 🚀 Proyectos destacados en el portfolio
 
 - 🦷 **[Dental Clinic](https://github.com/GinoL221/Dental-Clinic)** — Sistema de gestión de clínica dental (Java, Spring Boot, SvelteKit, MySQL, JWT).
+- 🖨️ **[Mundo-3D](https://github.com/GinoL221/Mundo-3D)** — Tienda de piezas impresas en 3D con demo interactiva en sesiones aisladas (Astro, TypeScript, Node.js, Express, JWT).
 - 🎬 **[Movies App](https://github.com/GinoL221/Buscador_Peliculas)** — Aplicación en React que consume una API pública de películas.  
 - 🎧 **[Spotify Clone](https://github.com/GinoL221/Spotify-clon)** — Clon visual de Spotify con reproducción de audio (Astro + React).  
 - 🛒 **[Mercado Liebre](https://github.com/GinoL221/Mercado_Liebre)** — Ecommerce inicial con HTML, CSS y JS.

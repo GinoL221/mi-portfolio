@@ -147,14 +147,20 @@ test("projects lead with Dental Clinic and keep the other projects as articles",
   await expect(projects).not.toContainText("TuHospedaje");
 });
 
-test("Mundo-3D comes right after Dental Clinic with its own case study", async ({ page }) => {
+test("Mundo-3D comes right after Dental Clinic with its own case study", async ({ page }, testInfo) => {
   const others = page.locator("#proyectos article");
   const mundo = others.first();
   await expect(mundo.getByRole("heading", { level: 4 })).toContainText("Mundo-3D");
   await expect(mundo.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/mundo-3d");
-  await expect(mundo.getByRole("link", { name: "Sitio web" })).toHaveAttribute("href", "https://mundo-3d.pages.dev");
+  await expect(mundo.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://mundo-3d.pages.dev");
   await expect(mundo.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/Mundo-3D");
   await expect(others.filter({ hasText: "Movies App" }).getByRole("link", { name: "Ver caso de estudio" })).toHaveCount(0);
+  if (testInfo.project.name === "desktop") {
+    const rows = await others.evaluateAll((cards) => new Set(cards.map((card) => Math.round(card.getBoundingClientRect().top))).size);
+    expect(rows).toBe(2);
+    const cols = await page.locator("#proyectos .project-grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    expect(cols).toBe(2);
+  }
 });
 
 test("experience shows dated entries and skills grouped by layer", async ({ page }) => {
