@@ -1,14 +1,25 @@
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, statSync, writeFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync, readdirSync } from "node:fs";
 import { createServer } from "node:net";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import { hashCvMain } from "./cv-text.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve(".astro/playwright-browsers");
 
-const route = process.argv[2] ?? "/cv";
-const output = process.argv[3] ?? "public/cv-gino-lencina.pdf";
+function defaultTargets() {
+  const proposals = existsSync("src/content/proposals")
+    ? readdirSync("src/content/proposals").filter((file) => file.endsWith(".md")).map((file) => file.replace(/\.md$/, ""))
+    : [];
+  return [
+    { route: "/cv", output: "public/cv-gino-lencina.pdf" },
+    ...proposals.map((slug) => ({ route: `/para/${slug}/cv`, output: `public/para/${slug}/cv-gino-lencina.pdf` })),
+  ];
+}
+
+const targets = process.argv[2]
+  ? [{ route: process.argv[2], output: process.argv[3] ?? "public/cv-gino-lencina.pdf" }]
+  : defaultTargets();
 
 function distHtml(pathname) {
   const clean = pathname.split("?")[0].replace(/\/$/, "") || "/";
@@ -90,9 +101,10 @@ function stop(child) {
   child.kill("SIGTERM");
 }
 
-const htmlPath = distHtml(route);
-if (sourceIsNewerThan(htmlPath)) await runBuild();
-if (!existsSync(htmlPath)) throw new Error(`Missing ${htmlPath} after build`);
+if (targets.some((target) => sourceIsNewerThan(distHtml(target.route)))) await runBuild();
+for (const target of targets) {
+  if (!existsSync(distHtml(target.route))) throw new Error(`Missing ${distHtml(target.route)} after build`);
+}
 
 const port = await freePort();
 const origin = `http://127.0.0.1:${port}`;
@@ -108,20 +120,24 @@ const preview = spawn(process.execPath, [
 
 let browser;
 try {
-  await waitFor(`${origin}${route}`, preview);
+  await waitFor(`${origin}${targets[0].route}`, preview);
   browser = await chromium.launch();
-  const page = await browser.newPage();
-  await page.goto(`${origin}${route}`, { waitUntil: "networkidle" });
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
-  await page.pdf({ path: output, format: "A4", printBackground: true });
-  const manifest = {
-    source: route,
-    textSha256: hashCvMain(readFileSync(htmlPath, "utf8")),
-  };
-  writeFileSync(`${output}.json`, `${JSON.stringify(manifest, null, 2)}\n`);
-  console.log(`Wrote ${output} from ${route}`);
+  for (const { route, output } of targets) {
+    const page = await browser.newPage();
+    await page.goto(`${origin}${route}`, { waitUntil: "networkidle" });
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+    });
+    mkdirSync(dirname(output), { recursive: true });
+    await page.pdf({ path: output, format: "A4", printBackground: true });
+    await page.close();
+    const manifest = {
+      source: route,
+      textSha256: hashCvMain(readFileSync(distHtml(route), "utf8")),
+    };
+    writeFileSync(`${output}.json`, `${JSON.stringify(manifest, null, 2)}\n`);
+    console.log(`Wrote ${output} from ${route}`);
+  }
 } finally {
   await browser?.close();
   stop(preview);

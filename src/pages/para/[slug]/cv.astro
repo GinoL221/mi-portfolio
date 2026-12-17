@@ -1,0 +1,35 @@
+---
+import { getCollection } from "astro:content";
+import CvDocument from "@/components/CvDocument.astro";
+import { buildCv } from "@/lib/cv";
+import { loadProposals } from "@/lib/proposal-entries";
+import CvLayout from "@/layouts/CvLayout.astro";
+
+export async function getStaticPaths() {
+  const proposals = await loadProposals();
+  return proposals.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const entries = await getCollection("projects");
+const cv = buildCv({
+  projects: entries.map((project) => ({
+    id: project.id,
+    title: project.data.title,
+    description: project.data.description,
+    tagline: project.data.tagline,
+    link: project.data.link,
+    github: project.data.github,
+    order: project.data.order,
+    draft: project.data.draft,
+    tags: project.data.tags,
+    metrics: project.data.metrics,
+  })),
+  projectIds: entry.data.projects,
+  skillCategoryOrder: entry.data.skills,
+});
+---
+
+<CvLayout title={`${cv.profile.name} — CV`} description={cv.profile.description}>
+  <CvDocument cv={cv} />
+</CvLayout>

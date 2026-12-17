@@ -53,6 +53,24 @@ El PDF descargable se genera desde los mismos datos del portfolio. Para regenera
 npm run cv:pdf
 ```
 
+Este comando regenera el PDF principal y el de cada propuesta (`public/para/<slug>/cv-gino-lencina.pdf`). El test de contenido falla si algún PDF quedó desactualizado.
+
+## Propuestas
+
+Cada propuesta de trabajo tiene una página privada en `/para/<slug>` y su propio CV a medida. No hay enlaces desde el sitio público, las páginas llevan `noindex` y no figuran en el sitemap.
+
+```bash
+npm run propuesta -- "Empresa" "Puesto"
+```
+
+El comando crea `src/content/proposals/<slug>.md` con un slug aleatorio de 6 caracteres e imprime la URL. Después:
+
+1. Reemplaza el mensaje de ejemplo (el cuerpo del archivo) por tu mensaje para ese puesto.
+2. Ordena `projects` (ids de `src/content/projects`) y, si quieres, agrega `skills` con los nombres de categoría en el orden deseado. Un id inexistente rompe el build con un mensaje claro.
+3. Corre `npm run cv:pdf` y confirma los PDFs generados.
+
+`src/content/proposals/ejemplo.md` es una propuesta ficticia que usan los tests.
+
 ## 📫 Contacto
 
 - 📧 Email: **<ginolencina@gmail.com>**  

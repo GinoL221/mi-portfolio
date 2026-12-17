@@ -11,7 +11,7 @@ export default defineConfig({
   integrations: [sitemap({
     filter: (page) => {
       const pathname = new URL(page).pathname;
-      return pathname !== "/cv" && pathname !== "/cv/";
+      return pathname !== "/cv" && pathname !== "/cv/" && !pathname.startsWith("/para/");
     },
   })],
   vite: {

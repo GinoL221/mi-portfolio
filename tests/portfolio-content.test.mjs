@@ -1,5 +1,7 @@
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -247,4 +249,142 @@ test("the CV lists skills with identity, then projects right after experience, b
   const cvHtml = readFileSync("dist/cv/index.html", "utf8");
   const headings = [...cvHtml.matchAll(/<h2\b[^>]*>([^<]+)<\/h2>/g)].map(([, text]) => text.trim());
   assert.deepEqual(headings, ["Habilidades", "Sobre mí", "Experiencia", "Proyectos", "Formación", "Certificaciones"]);
+});
+
+const EJEMPLO = "ejemplo";
+const mainOf = (html) => html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0];
+const proposalSlugs = () => readdirSync("src/content/proposals").filter((file) => file.endsWith(".md")).map((file) => file.replace(/\.md$/, ""));
+const walkHtml = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  const path = join(dir, entry.name);
+  if (entry.isDirectory()) return entry.name === "para" && dir === "dist" ? [] : walkHtml(path);
+  return /\.(html|xml|txt)$/.test(entry.name) ? [path] : [];
+});
+
+test("the example proposal page greets the company and shows message, role, projects, skills and its CV link", () => {
+  const page = readFileSync(`dist/para/${EJEMPLO}/index.html`, "utf8");
+  const main = mainOf(page);
+  assert.ok(main);
+  assert.match(main, /<h1[^>]*>Hola, equipo de (?:<span[^>]*>)?Empresa Ejemplo(?:<\/span>)?<\/h1>/);
+  const raw = readFileSync(`src/content/proposals/${EJEMPLO}.md`, "utf8");
+  const body = raw.split(/^---$/m)[2].trim();
+  assert.ok(body.length > 0);
+  assert.ok(main.includes(body.split("\n")[0].trim()), "the proposal message is rendered");
+  assert.match(main, /Desarrollador Full Stack \(ejemplo\)/);
+  const clara = main.indexOf('href="/projects/clara"');
+  const dental = main.indexOf('href="/projects/dental-clinic"');
+  assert.ok(clara > -1 && dental > clara, "selected projects follow the frontmatter order");
+  assert.equal(main.includes("/projects/mundo-3d"), false, "unselected projects are absent");
+  assert.equal(main.includes("Movies App"), false);
+  const stack = main.match(/<section\b[^>]*id="stack"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(stack);
+  const categories = [...stack.matchAll(/<h4\b[^>]*>([^<]+)<\/h4>/g)].map(([, name]) => name);
+  assert.deepEqual(categories.slice(0, 2), ["Frontend", "Backend"]);
+  const link = [...main.matchAll(/<a\b[^>]*>Descargar CV para este puesto<\/a>/g)].map(([element]) => element);
+  assert.equal(link.length, 1);
+  assert.match(link[0], new RegExp(`href="/para/${EJEMPLO}/cv-gino-lencina\\.pdf"`));
+  assert.ok(existsSync(`public/para/${EJEMPLO}/cv-gino-lencina.pdf`));
+  assert.doesNotMatch(main, /\b(tenés|podés|hacés|mirá|entrás|probás)\b/i);
+});
+
+test("proposal pages are noindex and absent from the sitemap", () => {
+  for (const path of [`dist/para/${EJEMPLO}/index.html`, `dist/para/${EJEMPLO}/cv/index.html`]) {
+    assert.match(readFileSync(path, "utf8"), /<meta\b[^>]*name="robots"[^>]*content="noindex"/);
+  }
+  const sitemaps = readdirSync("dist").filter((file) => /^sitemap.*\.xml$/.test(file));
+  assert.ok(sitemaps.length > 0);
+  for (const file of sitemaps) assert.doesNotMatch(readFileSync(join("dist", file), "utf8"), /\/para\b/);
+});
+
+test("no public page links to /para/", () => {
+  const files = walkHtml("dist");
+  assert.ok(files.length > 5);
+  for (const file of files) assert.doesNotMatch(readFileSync(file, "utf8"), /\/para\//, `${file} mentions /para/`);
+  assert.doesNotMatch(readFileSync("public/llms.txt", "utf8"), /\/para\//);
+});
+
+test("the tailored CV lists the proposal projects and skills in the proposal order", () => {
+  const main = mainOf(readFileSync(`dist/para/${EJEMPLO}/cv/index.html`, "utf8"));
+  assert.ok(main);
+  const titles = [...main.matchAll(/<article\b[^>]*class="cv-project"[\s\S]*?<h3\b[^>]*>([^<]+)<\/h3>/g)].map(([, title]) => title);
+  assert.equal(titles.length, 2);
+  assert.match(titles[0], /^Clara/);
+  assert.match(titles[1], /^Dental Clinic/);
+  assert.equal(main.includes("Mundo-3D"), false);
+  const skillHeads = [...main.matchAll(/<div\b[^>]*class="cv-skill"[^>]*>\s*<h3\b[^>]*>([^<]+)<\/h3>/g)].map(([, name]) => name);
+  assert.deepEqual(skillHeads.slice(0, 2), ["Frontend", "Backend"]);
+});
+
+test("validateProposal rejects unknown or draft projects and unknown skill categories with a clear message", async () => {
+  const { validateProposal } = await import("../src/lib/proposals.ts");
+  const projects = [{ id: "clara", draft: false }, { id: "wip", draft: true }];
+  const skills = ["Backend", "Frontend"];
+  const ok = { id: "k7x2q9", company: "A", role: "B", projects: ["clara"], skills: ["Frontend"] };
+  assert.doesNotThrow(() => validateProposal(ok, projects, skills));
+  assert.throws(() => validateProposal({ ...ok, projects: ["clara", "nope"] }, projects, skills), /k7x2q9.*nope.*proyecto/s);
+  assert.throws(() => validateProposal({ ...ok, projects: ["wip"] }, projects, skills), /wip.*borrador/s);
+  assert.throws(() => validateProposal({ ...ok, skills: ["Nada"] }, projects, skills), /k7x2q9.*Nada.*Backend, Frontend/s);
+});
+
+test("validateProposal rejects a message that still contains the REEMPLAZAR placeholder", async () => {
+  const { validateProposal } = await import("../src/lib/proposals.ts");
+  const projects = [{ id: "clara", draft: false }];
+  const ok = { id: "k7x2q9", company: "A", role: "B", projects: ["clara"], body: "Mi mensaje para este puesto." };
+  assert.doesNotThrow(() => validateProposal(ok, projects, []));
+  assert.throws(
+    () => validateProposal({ ...ok, body: "REEMPLAZAR: escribe aquí tu mensaje para este puesto y corre npm run cv:pdf." }, projects, []),
+    /k7x2q9.*REEMPLAZAR/s,
+  );
+  assert.throws(() => validateProposal({ ...ok, body: "   " }, projects, []), /k7x2q9.*mensaje/s);
+});
+
+test("npm run propuesta creates a proposal file with a base36 slug and today's date", () => {
+  const dir = mkdtempSync(join(tmpdir(), "propuesta-"));
+  try {
+    const run = spawnSync(process.execPath, ["scripts/propuesta.mjs", "Acme SA", "Backend Dev"], { encoding: "utf8", env: { ...process.env, PROPOSALS_DIR: dir } });
+    assert.equal(run.status, 0, run.stderr);
+    const files = readdirSync(dir);
+    assert.equal(files.length, 1);
+    const slug = files[0].replace(/\.md$/, "");
+    assert.match(slug, /^[a-z0-9]{6}$/);
+    assert.match(run.stdout, new RegExp(`/para/${slug}\\b`));
+    assert.match(run.stdout, /npm run cv:pdf/);
+    const raw = readFileSync(join(dir, files[0]), "utf8");
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    assert.match(raw, /^company: "Acme SA"$/m);
+    assert.match(raw, /^role: "Backend Dev"$/m);
+    assert.match(raw, new RegExp(`^date: ${today}$`, "m"));
+    assert.match(raw, /^projects:\n {2}- dental-clinic\n {2}- clara\n {2}- mundo-3d\n/m);
+    assert.doesNotMatch(raw, /movies-app|tuhospedaje/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("npm run propuesta without a company fails with a clear message and writes nothing", () => {
+  const dir = mkdtempSync(join(tmpdir(), "propuesta-"));
+  try {
+    for (const args of [[], ["   "]]) {
+      const run = spawnSync(process.execPath, ["scripts/propuesta.mjs", ...args], { encoding: "utf8", env: { ...process.env, PROPOSALS_DIR: dir } });
+      assert.notEqual(run.status, 0);
+      assert.match(run.stderr, /empresa/i);
+      assert.match(run.stderr, /npm run propuesta/);
+      assert.deepEqual(readdirSync(dir), []);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("every proposal PDF is fresh against its tailored CV, and the stale message names npm run cv:pdf", async () => {
+  const { hashCvMain, assertCvTextFresh } = await import("../scripts/cv-text.mjs");
+  const slugs = proposalSlugs();
+  assert.ok(slugs.includes(EJEMPLO));
+  for (const slug of slugs) {
+    assert.ok(existsSync(`public/para/${slug}/cv-gino-lencina.pdf`), `PDF for ${slug} exists`);
+    const manifest = JSON.parse(readFileSync(`public/para/${slug}/cv-gino-lencina.pdf.json`, "utf8"));
+    assert.equal(manifest.source, `/para/${slug}/cv`);
+    assert.throws(() => assertCvTextFresh("a", manifest.textSha256), /npm run cv:pdf/);
+    assertCvTextFresh(hashCvMain(readFileSync(`dist/para/${slug}/cv/index.html`, "utf8")), manifest.textSha256);
+  }
 });
