@@ -51,3 +51,6 @@ src/content/proposals/*
 !src/content/proposals/ejemplo.md
 public/para/*
 !public/para/ejemplo/
+
+# Record of the last proposals sync (distinguishes synced from local-only files)
+.proposals-synced.json

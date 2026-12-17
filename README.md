@@ -81,7 +81,7 @@ Configuración:
 2. Crea un token fine-grained de GitHub de solo lectura: resource owner `GinoL221`, acceso únicamente a `GinoL221/portfolio-propuestas` y permiso **Contents: Read-only**. Define una fecha de expiración: cuando el token expire, los deploys fallan hasta que lo rotes (crea uno nuevo y actualízalo en Netlify).
 3. En Netlify, define `PROPOSALS_REPO_TOKEN` con ese token, marcada como variable secreta y con alcance solo para builds. `netlify.toml` ejecuta `npm run propuestas:sync && npm run build`: el build clona el repo privado, copia las propuestas y borra el clon temporal. El token nunca se imprime.
 
-`npm run propuestas:sync` copia las propuestas de la fuente local (`PROPOSALS_SOURCE`, o `../portfolio-propuestas`, o un clon con `PROPOSALS_REPO_TOKEN` y opcionalmente `PROPOSALS_REPO_URL`) y elimina las propuestas sincronizadas antes. Sin fuente ni token avisa y sigue con solo `ejemplo` (forks y CI).
+`npm run propuestas:sync` copia las propuestas de la fuente local (`PROPOSALS_SOURCE`, o `../portfolio-propuestas`, o un clon con `PROPOSALS_REPO_TOKEN` y opcionalmente `PROPOSALS_REPO_URL`) y elimina las propuestas sincronizadas antes. Sin fuente ni token avisa y sigue con solo `ejemplo` (local, CI y forks), pero un build de Netlify (`NETLIFY=true` o `CONTEXT` definido) falla sin `PROPOSALS_REPO_TOKEN` para no publicar el sitio sin las propuestas. Si hay propuestas locales que no están en la fuente y cambiaron desde la última sincronización (registro en `.proposals-synced.json`), la sincronización aborta sin tocar nada: muévelas al repo privado. Solo se copia `para/<slug>/` si existe `proposals/<slug>.md`.
 
 Flujo de trabajo:
 

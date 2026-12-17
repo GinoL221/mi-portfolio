@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -20,7 +21,7 @@ export function localSource(env = process.env) {
     return explicit;
   }
   const sibling = resolve(targetRoot(env), "..", "portfolio-propuestas");
-  return existsSync(sibling) ? sibling : null;
+  return existsSync(join(sibling, "proposals")) && statSync(join(sibling, "proposals")).isDirectory() ? sibling : null;
 }
 
 const entries = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: true }) : []);
@@ -53,37 +54,84 @@ function copyTree(from, to) {
   }
 }
 
+const MANIFEST = ".proposals-synced.json";
+const sha256 = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
+const slugOf = (file) => file.replace(/\.md$/, "");
+
+function readManifest(root) {
+  try {
+    const parsed = JSON.parse(readFileSync(join(root, MANIFEST), "utf8"));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function localOnlyProposals(proposalsDir, sourceSlugs, manifest) {
+  return entries(proposalsDir)
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".md") && entry.name !== `${EXAMPLE}.md`)
+    .map((entry) => slugOf(entry.name))
+    .filter((slug) => !sourceSlugs.has(slug) && manifest[slug] !== sha256(join(proposalsDir, `${slug}.md`)))
+    .sort();
+}
+
 export function syncFrom(source, root) {
   const proposalsDir = join(root, "src/content/proposals");
   const paraDir = join(root, "public/para");
+  const sourceFiles = listSourceMarkdown(join(source, "proposals")).filter((file) => file !== `${EXAMPLE}.md`);
+  const sourceSlugs = new Set(sourceFiles.map(slugOf));
+  const localOnly = localOnlyProposals(proposalsDir, sourceSlugs, readManifest(root));
+  if (localOnly.length) {
+    throw new Error(
+      `hay propuestas locales que no están en la fuente y cambiaron desde la última sincronización: ${localOnly.join(", ")}. ` +
+        "Muévelas al repo privado (proposals/<slug>.md) y vuelve a sincronizar; no se tocó nada.",
+    );
+  }
   for (const file of listMarkdown(proposalsDir)) {
     if (file !== `${EXAMPLE}.md`) rmSync(join(proposalsDir, file), { force: true });
   }
   for (const entry of entries(paraDir)) {
     if (entry.name !== EXAMPLE && (entry.isDirectory() || entry.isSymbolicLink())) rmSync(join(paraDir, entry.name), { recursive: true, force: true });
   }
-  const synced = [];
-  for (const file of listSourceMarkdown(join(source, "proposals"))) {
-    if (file === `${EXAMPLE}.md`) continue;
+  const manifest = {};
+  for (const file of sourceFiles) {
     mkdirSync(proposalsDir, { recursive: true });
     copyFileSync(join(source, "proposals", file), join(proposalsDir, file));
-    synced.push(file.replace(/\.md$/, ""));
+    manifest[slugOf(file)] = sha256(join(proposalsDir, file));
   }
   for (const dir of listSourceDirs(join(source, "para"))) {
     if (dir === EXAMPLE) continue;
+    if (!sourceSlugs.has(dir)) {
+      console.error(`propuestas: se omite para/${dir} (no hay proposals/${dir}.md en la fuente)`);
+      continue;
+    }
     copyTree(join(source, "para", dir), join(paraDir, dir));
   }
-  return synced;
+  mkdirSync(root, { recursive: true });
+  writeFileSync(join(root, MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
+  return Object.keys(manifest);
 }
 
 export function copyProposalAssets(source, root) {
+  const known = new Set(listMarkdown(join(source, "proposals")).map(slugOf));
+  for (const dir of listDirs(join(source, "para"))) {
+    if (!known.has(dir)) rmSync(join(source, "para", dir), { recursive: true, force: true });
+  }
   const copied = [];
   for (const dir of listDirs(join(root, "public/para"))) {
-    if (dir === EXAMPLE) continue;
+    if (dir === EXAMPLE || !known.has(dir)) continue;
     copyTree(join(root, "public/para", dir), join(source, "para", dir));
     copied.push(dir);
   }
   return copied;
+}
+
+export async function runWithProposals({ root, env = process.env, generate }) {
+  const source = localSource({ ...env, PROPOSALS_TARGET_ROOT: root });
+  if (source) syncFrom(source, root);
+  await generate();
+  const copied = source ? copyProposalAssets(source, root) : [];
+  return { source, copied };
 }
 
 export function withClonedSource(env, use) {

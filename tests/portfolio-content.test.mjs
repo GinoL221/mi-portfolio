@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -446,6 +447,7 @@ const sandbox = () => {
   put(join(root, "src/content/proposals/stale1.md"), "stale");
   put(join(root, "public/para/ejemplo/cv-gino-lencina.pdf"), "ejemplo-pdf");
   put(join(root, "public/para/stale1/cv-gino-lencina.pdf"), "stale-pdf");
+  put(join(root, ".proposals-synced.json"), JSON.stringify({ stale1: createHash("sha256").update("stale").digest("hex") }));
   return { base, root };
 };
 const privateSource = (dir) => {
@@ -458,7 +460,7 @@ const privateSource = (dir) => {
 const runSync = (root, env) => spawnSync(process.execPath, [join(process.cwd(), "scripts/propuestas-sync.mjs")], {
   encoding: "utf8",
   cwd: process.cwd(),
-  env: { ...process.env, PROPOSALS_SOURCE: "", PROPOSALS_REPO_TOKEN: "", PROPOSALS_REPO_URL: "", PROPOSALS_TARGET_ROOT: root, ...env },
+  env: { ...process.env, PROPOSALS_SOURCE: "", PROPOSALS_REPO_TOKEN: "", PROPOSALS_REPO_URL: "", PROPOSALS_TARGET_ROOT: root, NETLIFY: "", CONTEXT: "", ...env },
 });
 const tree = (dir) => (existsSync(dir) ? readdirSync(dir).sort() : []);
 
@@ -571,7 +573,7 @@ test("copyProposalAssets copies non-ejemplo proposal PDFs and manifests into <so
   try {
     put(join(root, "public/para/stale1/cv-gino-lencina.pdf.json"), "{}");
     const source = join(base, "private");
-    mkdirSync(source);
+    put(join(source, "proposals/stale1.md"), "stale");
     const copied = copyProposalAssets(source, root);
     assert.deepEqual(copied, ["stale1"]);
     assert.deepEqual(tree(join(source, "para")), ["stale1"]);
@@ -823,4 +825,188 @@ test("tailored-proposal reference, AGENTS.md, and README.md stay aligned", () =>
 
   const readme = readFileSync("README.md", "utf8");
   assert.ok(readme.includes("skills/tailored-proposal/SKILL.md"), "README.md must mention SKILL.md path");
+});
+
+const sha = (text) => createHash("sha256").update(text).digest("hex");
+
+test("propuestas:sync on Netlify without source or token fails naming PROPOSALS_REPO_TOKEN and changes nothing", () => {
+  for (const env of [{ NETLIFY: "true" }, { CONTEXT: "production" }]) {
+    const { base, root } = sandbox();
+    try {
+      const run = runSync(root, env);
+      assert.equal(run.status, 1, run.stdout);
+      assert.match(run.stderr, /PROPOSALS_REPO_TOKEN/);
+      assert.deepEqual(tree(join(root, "src/content/proposals")), ["ejemplo.md", "stale1.md"]);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  }
+});
+
+test("propuestas:sync outside Netlify without source or token still warns and exits 0", () => {
+  const { base, root } = sandbox();
+  try {
+    const run = runSync(root, { NETLIFY: "false", CONTEXT: "" });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stderr, /propuestas/i);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("README says a Netlify build fails without PROPOSALS_REPO_TOKEN", () => {
+  const section = readFileSync("README.md", "utf8").split("## Propuestas privadas")[1].split("## 📫")[0];
+  assert.match(section, /falla/i);
+  assert.match(section, /sin (el )?(token|`PROPOSALS_REPO_TOKEN`)/i);
+});
+
+test("propuestas:sync aborts, listing the slugs, when a local-only proposal differs from the last synced copy", () => {
+  const { base, root } = sandbox();
+  try {
+    put(join(root, "src/content/proposals/mine01.md"), "local only");
+    put(join(root, "src/content/proposals/edit02.md"), "edited locally");
+    put(join(root, ".proposals-synced.json"), JSON.stringify({ stale1: sha("stale"), edit02: sha("original") }));
+    put(join(root, "public/para/mine01/cv-gino-lencina.pdf"), "local-pdf");
+    const source = privateSource(join(base, "src-repo"));
+    const run = runSync(root, { PROPOSALS_SOURCE: source });
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stderr, /mine01/);
+    assert.match(run.stderr, /edit02/);
+    assert.doesNotMatch(run.stderr, /stale1/);
+    assert.match(run.stderr, /repo privado/);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["edit02.md", "ejemplo.md", "mine01.md", "stale1.md"]);
+    assert.deepEqual(tree(join(root, "public/para")), ["ejemplo", "mine01", "stale1"]);
+    assert.equal(readFileSync(join(root, "src/content/proposals/mine01.md"), "utf8"), "local only");
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("propuestas:sync aborts for a local proposal when no record of a previous sync exists", () => {
+  const { base, root } = sandbox();
+  try {
+    rmSync(join(root, ".proposals-synced.json"));
+    const run = runSync(root, { PROPOSALS_SOURCE: privateSource(join(base, "src-repo")) });
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stderr, /stale1/);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["ejemplo.md", "stale1.md"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("propuestas:sync prunes unchanged synced proposals removed from the source and records what it copied", () => {
+  const { base, root } = sandbox();
+  try {
+    const source = privateSource(join(base, "src-repo"));
+    assert.equal(runSync(root, { PROPOSALS_SOURCE: source }).status, 0);
+    assert.deepEqual(JSON.parse(readFileSync(join(root, ".proposals-synced.json"), "utf8")), { abc123: sha("private proposal") });
+    rmSync(join(source, "proposals/abc123.md"));
+    put(join(source, "proposals/next99.md"), "next");
+    const run = runSync(root, { PROPOSALS_SOURCE: source });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["ejemplo.md", "next99.md"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("the implicit ../portfolio-propuestas without proposals/ is no source: warns, exits 0 and prunes nothing", () => {
+  const { base, root } = sandbox();
+  try {
+    mkdirSync(join(base, "portfolio-propuestas"));
+    const run = runSync(root, {});
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stderr, /propuestas/i);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["ejemplo.md", "stale1.md"]);
+    assert.deepEqual(tree(join(root, "public/para")), ["ejemplo", "stale1"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("propuestas:sync copies para/<slug>/ only with a matching proposal and reports skipped orphans", () => {
+  const { base, root } = sandbox();
+  try {
+    const source = privateSource(join(base, "src-repo"));
+    put(join(source, "para/orphan9/cv-gino-lencina.pdf"), "orphan");
+    const run = runSync(root, { PROPOSALS_SOURCE: source });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stderr, /orphan9/);
+    assert.deepEqual(tree(join(root, "public/para")), ["abc123", "ejemplo"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("copyProposalAssets prunes <source>/para/<slug>/ dirs without a matching proposal", async () => {
+  const { copyProposalAssets } = await import("../scripts/proposals-source.mjs");
+  const { base, root } = sandbox();
+  try {
+    const source = join(base, "private");
+    put(join(source, "proposals/stale1.md"), "stale");
+    put(join(source, "para/gone77/cv-gino-lencina.pdf"), "orphan");
+    const copied = copyProposalAssets(source, root);
+    assert.deepEqual(copied, ["stale1"]);
+    assert.deepEqual(tree(join(source, "para")), ["stale1"]);
+    assert.deepEqual(tree(join(source, "proposals")), ["stale1.md"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("npm run propuesta: an explicit PROPOSALS_DIR wins over an invalid PROPOSALS_SOURCE; an empty one is treated as unset", () => {
+  const dir = mkdtempSync(join(tmpdir(), "propuesta-dir-"));
+  try {
+    const run = spawnSync(process.execPath, ["scripts/propuesta.mjs", "Acme SA"], { encoding: "utf8", env: { ...process.env, PROPOSALS_DIR: dir, PROPOSALS_SOURCE: join(dir, "no-existe") } });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(readdirSync(dir).length, 1);
+    const empty = spawnSync(process.execPath, ["scripts/propuesta.mjs", "Acme SA"], { encoding: "utf8", env: { ...process.env, PROPOSALS_DIR: "", PROPOSALS_SOURCE: join(dir, "no-existe") } });
+    assert.equal(empty.status, 1);
+    assert.match(empty.stderr, /PROPOSALS_SOURCE/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("runWithProposals syncs before generating and copies after, both from the same root", async () => {
+  const { runWithProposals } = await import("../scripts/proposals-source.mjs");
+  const { base, root } = sandbox();
+  const decoy = join(base, "decoy");
+  try {
+    privateSource(join(base, "portfolio-propuestas"));
+    const calls = [];
+    const result = await runWithProposals({
+      root,
+      env: { PROPOSALS_SOURCE: "", PROPOSALS_TARGET_ROOT: decoy },
+      generate: async () => {
+        calls.push(["generate", tree(join(root, "src/content/proposals"))]);
+        put(join(root, "public/para/abc123/cv-gino-lencina.pdf"), "fresh-pdf");
+      },
+    });
+    assert.deepEqual(calls, [["generate", ["abc123.md", "ejemplo.md"]]]);
+    assert.deepEqual(result.copied, ["abc123"]);
+    assert.equal(readFileSync(join(base, "portfolio-propuestas/para/abc123/cv-gino-lencina.pdf"), "utf8"), "fresh-pdf");
+    assert.ok(!existsSync(decoy));
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("runWithProposals without a source only generates and a sync abort skips generation", async () => {
+  const { runWithProposals } = await import("../scripts/proposals-source.mjs");
+  const { base, root } = sandbox();
+  try {
+    let generated = 0;
+    const generate = async () => { generated += 1; };
+    const none = await runWithProposals({ root, env: { PROPOSALS_SOURCE: "" }, generate });
+    assert.equal(generated, 1);
+    assert.equal(none.source, null);
+    rmSync(join(root, ".proposals-synced.json"));
+    const source = privateSource(join(base, "src-repo"));
+    await assert.rejects(runWithProposals({ root, env: { PROPOSALS_SOURCE: source }, generate }), /stale1/);
+    assert.equal(generated, 1);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
 });
