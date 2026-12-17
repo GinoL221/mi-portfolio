@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 const home = readFileSync("dist/index.html", "utf8");
 const caseStudy = readFileSync("dist/projects/dental-clinic/index.html", "utf8");
 const mundoCaseStudy = readFileSync("dist/projects/mundo-3d/index.html", "utf8");
+const claraCaseStudy = readFileSync("dist/projects/clara/index.html", "utf8");
 const missing = readFileSync("dist/404.html", "utf8");
 const featured = home.match(/<aside\b[^>]*aria-label="Proyecto destacado"[\s\S]*?<\/aside>/)?.[0];
 const articles = [...home.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)].map(([article]) => article);
@@ -98,4 +99,23 @@ test("the Mundo-3D case study explains the isolated demo roles, metrics and uses
   assert.match(mundoCaseStudy, /administrador/);
   assert.match(mundoCaseStudy, /Aisladas/);
   assert.doesNotMatch(home + mundoCaseStudy, /\b(entrás|probás)\b/i);
+});
+
+test("Clara appears in secondary projects before Mundo-3D with case study, live demo and repo links", () => {
+  const secondary = home.split('aria-label="Otros proyectos"')[1];
+  assert.ok(secondary);
+  assert.ok(secondary.indexOf("Clara") < secondary.indexOf("Mundo-3D"));
+  assert.match(secondary, /href="\/projects\/clara"[^>]*>Ver caso de estudio/);
+  assert.match(secondary, /href="https:\/\/d1azp2zk5c2nay\.cloudfront\.net"[^>]*>Demo en vivo/);
+  assert.match(secondary, /href="https:\/\/github\.com\/GinoL221\/clara-aws-hackathon"[^>]*>Código/);
+});
+
+test("the Clara case study explains the hackathon, the AWS stack, the blind evaluation and uses neutral Spanish", () => {
+  assert.match(claraCaseStudy, /Hackathon AWS/);
+  assert.match(claraCaseStudy, /Bedrock/);
+  assert.match(claraCaseStudy, /Lambda/);
+  assert.match(claraCaseStudy, /20\/20/);
+  assert.match(claraCaseStudy, /2\/12/);
+  assert.match(claraCaseStudy, /Limitaciones/);
+  assert.doesNotMatch(home + claraCaseStudy, /\b(entrás|probás|pegás|subís)\b/i);
 });

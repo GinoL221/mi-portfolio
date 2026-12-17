@@ -4,7 +4,7 @@ description: "Tienda de piezas impresas en 3D con demo interactiva: permite expl
 link: "https://mundo-3d.pages.dev"
 github: "https://github.com/GinoL221/Mundo-3D"
 image: "mundo-3d.webp"
-order: 2
+order: 3
 tags:
   - astro
   - typescript

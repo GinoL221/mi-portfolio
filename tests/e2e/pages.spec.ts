@@ -9,6 +9,14 @@ test("case study provides readable content and a return link", async ({ page }) 
   await expect(page.locator(".case-study-content :not(pre) > code").first()).toBeVisible();
 });
 
+test("Clara case study links its demo and code", async ({ page }) => {
+  await page.goto("/projects/clara");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Clara");
+  await expect(page.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://d1azp2zk5c2nay.cloudfront.net");
+  await expect(page.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/clara-aws-hackathon");
+  await expect(page.locator(".case-study-content h2").first()).toBeVisible();
+});
+
 test("Mundo-3D case study links its demo and code", async ({ page }) => {
   await page.goto("/projects/mundo-3d");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Mundo-3D");

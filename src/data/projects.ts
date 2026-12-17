@@ -16,4 +16,8 @@ export const TAGS = {
   sveltekit: { name: "SvelteKit" },
   typescript: { name: "TypeScript" },
   mariadb: { name: "MariaDB" },
+  svelte: { name: "Svelte" },
+  vite: { name: "Vite" },
+  aws: { name: "AWS" },
+  playwright: { name: "Playwright" },
 } as const;

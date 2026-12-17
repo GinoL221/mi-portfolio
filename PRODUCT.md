@@ -30,7 +30,7 @@ Desarrollador Full Stack con foco en Java, Spring Boot y React. El portfolio mue
 ## Evidencia disponible
 
 - Proyectos en `src/content/projects/`.
-- Casos de estudio de Dental Clinic y Mundo-3D en `src/content/projects/dental-clinic.md` y `src/content/projects/mundo-3d.md`, con páginas de detalle generadas por `src/pages/projects/[slug].astro`.
+- Casos de estudio de Dental Clinic, Clara y Mundo-3D en `src/content/projects/dental-clinic.md`, `src/content/projects/clara.md` y `src/content/projects/mundo-3d.md`, con páginas de detalle generadas por `src/pages/projects/[slug].astro`.
 - Experiencia laboral en `src/data/experience.ts`.
 
 ## Principios de producto
