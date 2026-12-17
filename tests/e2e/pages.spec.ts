@@ -23,7 +23,7 @@ test("Clara case study shows a captioned screenshot gallery", async ({ page }) =
   const figures = gallery.locator("figure");
   await expect(figures).toHaveCount(2);
   await expect(figures.nth(0).locator("figcaption")).toHaveText("Primero el nivel de riesgo, después qué hacer.");
-  await expect(figures.nth(1).locator("figcaption")).toHaveText("En un celular de 360 px y en alto contraste, la jerarquía se mantiene.");
+  await expect(figures.nth(1).locator("figcaption")).toHaveText("En un celular de 360 px, la jerarquía se mantiene.");
   for (const figure of await figures.all()) {
     await expect(figure.locator("img")).toBeVisible();
     expect((await figure.locator("img").getAttribute("alt"))?.length).toBeGreaterThan(20);

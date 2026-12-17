@@ -8,9 +8,9 @@ gallery:
   - image: "clara-resultado.webp"
     alt: "Resultado de Clara para un SMS de cuenta bloqueada: alerta roja de Peligro y pasos a seguir si ya se abrió el enlace, se dio una contraseña o se pagó."
     caption: "Primero el nivel de riesgo, después qué hacer."
-  - image: "clara-movil-alto-contraste.webp"
-    alt: "El mismo resultado en un celular de 360 px con alto contraste activado: fondo negro, texto blanco y amarillo, y la alerta de Peligro con borde."
-    caption: "En un celular de 360 px y en alto contraste, la jerarquía se mantiene."
+  - image: "clara-movil.webp"
+    alt: "El mismo resultado en un celular de 360 px: la alerta roja de Peligro y la pregunta sobre si ya se abrió el enlace siguen arriba de todo."
+    caption: "En un celular de 360 px, la jerarquía se mantiene."
 order: 2
 tags:
   - svelte
