@@ -22,13 +22,42 @@ const { title, description } = Astro.props;
     {description && <meta name="description" content={description} />}
   </head>
   <body>
+    <div class="cv-print-band" aria-hidden="true"></div>
     <slot />
   </body>
 </html>
 
 <style is:global>
+  html {
+    scrollbar-color: var(--violet) var(--violet-soft);
+  }
   @page {
     size: A4;
-    margin: 12mm 14mm;
+    margin: 0;
+  }
+  .cv-print-band {
+    display: none;
+  }
+  @media print {
+    html,
+    body {
+      margin: 0;
+      background: #fff;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    html {
+      background: linear-gradient(to right, var(--violet-soft) 262px, #fff 262px) fixed;
+    }
+    .cv-print-band {
+      display: block;
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 262px;
+      background: var(--violet-soft);
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+      pointer-events: none;
+    }
   }
 </style>

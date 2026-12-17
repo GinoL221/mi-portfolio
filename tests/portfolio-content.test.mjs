@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -218,8 +219,16 @@ test("buildCv honors a custom project selection and order", async () => {
   assert.equal(defaults.education.length, 2);
 });
 
-test("the CV lists projects right after experience, before skills, education and certifications", () => {
+test("the CV PDF text stream starts with the name before Sobre mí", () => {
+  const text = execFileSync("pdftotext", ["-raw", "public/cv-gino-lencina.pdf", "-"], { encoding: "utf8" });
+  const words = text.replace(/\s+/g, " ").trim();
+  assert.match(words, /^Gino Lencina\b/);
+  assert.equal(words.split("Gino Lencina").length - 1, 2, "the name appears only in the heading and the about text, never duplicated");
+  assert.ok(words.indexOf("Gino Lencina") < words.indexOf("Sobre mí"));
+});
+
+test("the CV lists skills with identity, then projects right after experience, before education and certifications", () => {
   const cvHtml = readFileSync("dist/cv/index.html", "utf8");
   const headings = [...cvHtml.matchAll(/<h2\b[^>]*>([^<]+)<\/h2>/g)].map(([, text]) => text.trim());
-  assert.deepEqual(headings, ["Sobre mí", "Experiencia", "Proyectos", "Habilidades", "Formación", "Certificaciones"]);
+  assert.deepEqual(headings, ["Habilidades", "Sobre mí", "Experiencia", "Proyectos", "Formación", "Certificaciones"]);
 });

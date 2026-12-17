@@ -26,6 +26,28 @@ test("the CV page lists the profile and case studies without indexing", async ({
   await expect(page.locator("header.site-header, footer.site-footer")).toHaveCount(0);
 });
 
+test("the identity band sits beside the reading column and stacks above it on a narrow screen", async ({ page }, testInfo) => {
+  await page.goto("/cv");
+  const side = page.locator(".cv-side");
+  const reading = page.locator(".cv-main");
+  await expect(side.getByRole("heading", { level: 2, name: "Habilidades" })).toBeVisible();
+  await expect(reading.getByRole("heading", { level: 2, name: "Sobre m\u00ed" })).toBeVisible();
+  const sideBox = await side.boundingBox();
+  const readingBox = await reading.boundingBox();
+  expect(sideBox).not.toBeNull();
+  expect(readingBox).not.toBeNull();
+  if (!sideBox || !readingBox) return;
+  expect(await side.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe("rgb(241, 239, 252)");
+  if (testInfo.project.name === "mobile") {
+    expect(sideBox.y + sideBox.height).toBeLessThanOrEqual(readingBox.y + 1);
+    expect(Math.abs(sideBox.x - readingBox.x)).toBeLessThanOrEqual(2);
+  } else {
+    expect(sideBox.x + sideBox.width).toBeLessThanOrEqual(readingBox.x + 2);
+    expect(sideBox.y).toBeLessThanOrEqual(readingBox.y + 2);
+    expect(readingBox.y).toBeLessThan(sideBox.y + sideBox.height);
+  }
+});
+
 test("the CV PDF is served as a PDF", async ({ request }) => {
   const response = await request.get("/cv-gino-lencina.pdf");
   expect(response.status()).toBe(200);
