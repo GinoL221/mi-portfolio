@@ -388,3 +388,47 @@ test("every proposal PDF is fresh against its tailored CV, and the stale message
     assertCvTextFresh(hashCvMain(readFileSync(`dist/para/${slug}/cv/index.html`, "utf8")), manifest.textSha256);
   }
 });
+
+test("every public/para/<slug>/ directory has a matching proposal file", () => {
+  const slugs = proposalSlugs();
+  const orphans = readdirSync("public/para", { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !slugs.includes(entry.name))
+    .map((entry) => entry.name);
+  assert.deepEqual(orphans, [], `PDFs huérfanos sin propuesta: ${orphans.join(", ")}. Corre npm run cv:pdf para limpiarlos.`);
+});
+
+test("the built site tells crawlers not to index /para/* PDFs through a _headers rule", () => {
+  const headers = readFileSync("dist/_headers", "utf8");
+  assert.match(headers, /^\/para\/\*\n\s+X-Robots-Tag: noindex, nofollow$/m);
+});
+
+test("validateProposal rejects duplicate project ids and duplicate skill categories naming the proposal and the duplicate", async () => {
+  const { validateProposal } = await import("../src/lib/proposals.ts");
+  const projects = [{ id: "clara", draft: false }, { id: "mundo-3d", draft: false }];
+  const skills = ["Backend", "Frontend"];
+  const ok = { id: "k7x2q9", company: "A", role: "B", projects: ["clara", "mundo-3d"], skills: ["Frontend"] };
+  assert.doesNotThrow(() => validateProposal(ok, projects, skills));
+  assert.throws(() => validateProposal({ ...ok, projects: ["clara", "mundo-3d", "clara"] }, projects, skills), /k7x2q9.*"clara".*repetido/s);
+  assert.throws(() => validateProposal({ ...ok, skills: ["Frontend", "Backend", "Frontend"] }, projects, skills), /k7x2q9.*"Frontend".*repetida/s);
+});
+
+test("validateProposal rejects an empty projects list with a clear message", async () => {
+  const { validateProposal } = await import("../src/lib/proposals.ts");
+  const ok = { id: "k7x2q9", company: "A", role: "B", projects: ["clara"] };
+  assert.doesNotThrow(() => validateProposal(ok, [{ id: "clara" }], []));
+  assert.throws(() => validateProposal({ ...ok, projects: [] }, [{ id: "clara" }], []), /k7x2q9.*al menos un proyecto/s);
+});
+
+test("npm run propuesta writes projects: [] when there are no case-study projects to prefill", () => {
+  const dir = mkdtempSync(join(tmpdir(), "propuesta-"));
+  const projectsDir = mkdtempSync(join(tmpdir(), "propuesta-projects-"));
+  try {
+    const run = spawnSync(process.execPath, ["scripts/propuesta.mjs", "Acme SA"], { encoding: "utf8", env: { ...process.env, PROPOSALS_DIR: dir, PROJECTS_DIR: projectsDir } });
+    assert.equal(run.status, 0, run.stderr);
+    const raw = readFileSync(join(dir, readdirSync(dir)[0]), "utf8");
+    assert.match(raw, /^projects: \[\]$/m);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(projectsDir, { recursive: true, force: true });
+  }
+});

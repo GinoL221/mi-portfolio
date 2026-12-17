@@ -53,7 +53,7 @@ El PDF descargable se genera desde los mismos datos del portfolio. Para regenera
 npm run cv:pdf
 ```
 
-Este comando regenera el PDF principal y el de cada propuesta (`public/para/<slug>/cv-gino-lencina.pdf`). El test de contenido falla si algún PDF quedó desactualizado.
+Este comando regenera el PDF principal y el de cada propuesta (`public/para/<slug>/cv-gino-lencina.pdf`), genera todo en una carpeta temporal antes de reemplazar los archivos y borra las carpetas `public/para/<slug>/` sin propuesta. `public/_headers` pide a Netlify `X-Robots-Tag: noindex, nofollow` para `/para/*`. El test de contenido falla si algún PDF quedó desactualizado.
 
 ## Propuestas
 

@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
@@ -7,14 +8,29 @@ import { hashCvMain } from "./cv-text.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve(".astro/playwright-browsers");
 
-function defaultTargets() {
-  const proposals = existsSync("src/content/proposals")
+function proposalSlugs() {
+  return existsSync("src/content/proposals")
     ? readdirSync("src/content/proposals").filter((file) => file.endsWith(".md")).map((file) => file.replace(/\.md$/, ""))
     : [];
+}
+
+function defaultTargets() {
+  const proposals = proposalSlugs();
   return [
     { route: "/cv", output: "public/cv-gino-lencina.pdf" },
     ...proposals.map((slug) => ({ route: `/para/${slug}/cv`, output: `public/para/${slug}/cv-gino-lencina.pdf` })),
   ];
+}
+
+function pruneOrphanProposalDirs() {
+  const slugs = new Set(proposalSlugs());
+  if (!existsSync("public/para")) return;
+  for (const entry of readdirSync("public/para", { withFileTypes: true })) {
+    if (entry.isDirectory() && !slugs.has(entry.name)) {
+      rmSync(join("public/para", entry.name), { recursive: true, force: true });
+      console.log(`Removed orphan public/para/${entry.name}`);
+    }
+  }
 }
 
 const targets = process.argv[2]
@@ -118,6 +134,8 @@ const preview = spawn(process.execPath, [
   "--ignore-lock",
 ], { stdio: ["ignore", "pipe", "pipe"] });
 
+const staging = mkdtempSync(join(tmpdir(), "cv-pdf-"));
+const staged = [];
 let browser;
 try {
   await waitFor(`${origin}${targets[0].route}`, preview);
@@ -128,17 +146,25 @@ try {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
-    mkdirSync(dirname(output), { recursive: true });
-    await page.pdf({ path: output, format: "A4", printBackground: true });
+    const stagedPdf = join(staging, `${staged.length}.pdf`);
+    await page.pdf({ path: stagedPdf, format: "A4", printBackground: true });
     await page.close();
     const manifest = {
       source: route,
       textSha256: hashCvMain(readFileSync(distHtml(route), "utf8")),
     };
-    writeFileSync(`${output}.json`, `${JSON.stringify(manifest, null, 2)}\n`);
+    writeFileSync(`${stagedPdf}.json`, `${JSON.stringify(manifest, null, 2)}\n`);
+    staged.push({ route, output, stagedPdf });
+  }
+  if (!process.argv[2]) pruneOrphanProposalDirs();
+  for (const { route, output, stagedPdf } of staged) {
+    mkdirSync(dirname(output), { recursive: true });
+    copyFileSync(stagedPdf, output);
+    copyFileSync(`${stagedPdf}.json`, `${output}.json`);
     console.log(`Wrote ${output} from ${route}`);
   }
 } finally {
   await browser?.close();
   stop(preview);
+  rmSync(staging, { recursive: true, force: true });
 }

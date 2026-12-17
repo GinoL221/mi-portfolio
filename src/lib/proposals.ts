@@ -18,6 +18,19 @@ export function validateProposal(
   skillCategoryNames: readonly string[],
 ): void {
   const where = `Propuesta "${proposal.id}" (src/content/proposals/${proposal.id}.md)`;
+  if (proposal.projects.length === 0) {
+    throw new Error(`${where}: la propuesta necesita al menos un proyecto en \`projects\`.`);
+  }
+  const seenProjects = new Set<string>();
+  for (const id of proposal.projects) {
+    if (seenProjects.has(id)) throw new Error(`${where}: el proyecto "${id}" está repetido en \`projects\`.`);
+    seenProjects.add(id);
+  }
+  const seenSkills = new Set<string>();
+  for (const name of proposal.skills ?? []) {
+    if (seenSkills.has(name)) throw new Error(`${where}: la categoría de habilidades "${name}" está repetida en \`skills\`.`);
+    seenSkills.add(name);
+  }
   const byId = new Map(projects.map((project) => [project.id, project]));
   for (const id of proposal.projects) {
     const project = byId.get(id);

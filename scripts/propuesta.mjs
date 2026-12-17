@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join } from "node:path";
 
 const PROPOSALS_DIR = process.env.PROPOSALS_DIR ?? "src/content/proposals";
-const PROJECTS_DIR = "src/content/projects";
+const PROJECTS_DIR = process.env.PROJECTS_DIR ?? "src/content/projects";
 const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
 const PLACEHOLDER = "REEMPLAZAR: escribe aquí tu mensaje para este puesto y corre npm run cv:pdf.";
 
@@ -43,12 +43,13 @@ const now = new Date();
 const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 const slug = newSlug();
 const path = join(PROPOSALS_DIR, `${slug}.md`);
-const projects = caseStudyIds().map((id) => `  - ${id}`).join("\n");
+const ids = caseStudyIds();
+const projects = ids.length ? `projects:\n${ids.map((id) => `  - ${id}`).join("\n")}` : "projects: []";
 
 mkdirSync(PROPOSALS_DIR, { recursive: true });
 writeFileSync(
   path,
-  `---\ncompany: ${JSON.stringify(company)}\nrole: ${JSON.stringify(role)}\nprojects:\n${projects}\ndate: ${today}\n---\n\n${PLACEHOLDER}\n`,
+  `---\ncompany: ${JSON.stringify(company)}\nrole: ${JSON.stringify(role)}\n${projects}\ndate: ${today}\n---\n\n${PLACEHOLDER}\n`,
   { flag: "wx" },
 );
 
