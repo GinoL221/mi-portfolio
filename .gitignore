@@ -45,3 +45,9 @@ certificados/
 
 # Local ODD task tracking
 odd/
+
+# Private proposals live in the private portfolio-propuestas repo (synced at build time)
+src/content/proposals/*
+!src/content/proposals/ejemplo.md
+public/para/*
+!public/para/ejemplo/

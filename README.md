@@ -71,6 +71,26 @@ El comando crea `src/content/proposals/<slug>.md` con un slug aleatorio de 6 car
 
 `src/content/proposals/ejemplo.md` es una propuesta ficticia que usan los tests.
 
+## Propuestas privadas
+
+Las propuestas reales no viven en este repo público: están en el repo privado `GinoL221/portfolio-propuestas` (`proposals/<slug>.md` y `para/<slug>/cv-gino-lencina.pdf(.json)`). Aquí solo queda la propuesta ficticia `ejemplo`; `.gitignore` excluye todo lo demás.
+
+Configuración:
+
+1. Clona el repo privado junto a este: `/home/gino/Desarrollo/portfolio-propuestas` (o define `PROPOSALS_SOURCE` con otra ruta local).
+2. Crea un token fine-grained de GitHub de solo lectura: resource owner `GinoL221`, acceso únicamente a `GinoL221/portfolio-propuestas` y permiso **Contents: Read-only**. Define una fecha de expiración: cuando el token expire, los deploys fallan hasta que lo rotes (crea uno nuevo y actualízalo en Netlify).
+3. En Netlify, define `PROPOSALS_REPO_TOKEN` con ese token, marcada como variable secreta y con alcance solo para builds. `netlify.toml` ejecuta `npm run propuestas:sync && npm run build`: el build clona el repo privado, copia las propuestas y borra el clon temporal. El token nunca se imprime.
+
+`npm run propuestas:sync` copia las propuestas de la fuente local (`PROPOSALS_SOURCE`, o `../portfolio-propuestas`, o un clon con `PROPOSALS_REPO_TOKEN` y opcionalmente `PROPOSALS_REPO_URL`) y elimina las propuestas sincronizadas antes. Sin fuente ni token avisa y sigue con solo `ejemplo` (forks y CI).
+
+Flujo de trabajo:
+
+1. `npm run propuesta -- "Empresa" "Puesto"` crea el archivo en `<fuente>/proposals/`.
+2. Edita el mensaje, `projects` y `skills`.
+3. `npm run cv:pdf` sincroniza, genera los PDFs y copia los de cada propuesta a `<fuente>/para/<slug>/`.
+4. Haz commit y push en el repo privado.
+5. Vuelve a desplegar en Netlify.
+
 ## 📫 Contacto
 
 - 📧 Email: **<ginolencina@gmail.com>**  

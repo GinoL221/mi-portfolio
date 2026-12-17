@@ -8,6 +8,7 @@
     "preview": "astro preview",
     "cv:pdf": "node scripts/cv-pdf.mjs",
     "propuesta": "node scripts/propuesta.mjs",
+    "propuestas:sync": "node scripts/propuestas-sync.mjs",
     "astro": "astro",
     "check": "astro check",
     "test:content": "node --test tests/portfolio-content.test.mjs",

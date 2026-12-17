@@ -1,8 +1,16 @@
 import { randomInt } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { localSource } from "./proposals-source.mjs";
 
-const PROPOSALS_DIR = process.env.PROPOSALS_DIR ?? "src/content/proposals";
+let SOURCE;
+try {
+  SOURCE = localSource();
+} catch (error) {
+  console.error(`propuesta: ${error.message}`);
+  process.exit(1);
+}
+const PROPOSALS_DIR = process.env.PROPOSALS_DIR || (SOURCE ? join(SOURCE, "proposals") : "src/content/proposals");
 const PROJECTS_DIR = process.env.PROJECTS_DIR ?? "src/content/projects";
 const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
 const PLACEHOLDER = "REEMPLAZAR: escribe aquí tu mensaje para este puesto y corre npm run cv:pdf.";

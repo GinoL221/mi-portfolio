@@ -1,0 +1,3 @@
+[build]
+  command = "npm run propuestas:sync && npm run build"
+  publish = "dist"

@@ -1,7 +1,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -430,5 +431,334 @@ test("npm run propuesta writes projects: [] when there are no case-study project
   } finally {
     rmSync(dir, { recursive: true, force: true });
     rmSync(projectsDir, { recursive: true, force: true });
+  }
+});
+
+const TOKEN = "secret-test-token";
+const put = (file, text) => {
+  mkdirSync(join(file, ".."), { recursive: true });
+  writeFileSync(file, text);
+};
+const sandbox = () => {
+  const base = mkdtempSync(join(tmpdir(), "proposals-sync-"));
+  const root = join(base, "work");
+  put(join(root, "src/content/proposals/ejemplo.md"), "ejemplo");
+  put(join(root, "src/content/proposals/stale1.md"), "stale");
+  put(join(root, "public/para/ejemplo/cv-gino-lencina.pdf"), "ejemplo-pdf");
+  put(join(root, "public/para/stale1/cv-gino-lencina.pdf"), "stale-pdf");
+  return { base, root };
+};
+const privateSource = (dir) => {
+  put(join(dir, "proposals/abc123.md"), "private proposal");
+  put(join(dir, "proposals/ejemplo.md"), "must not override");
+  put(join(dir, "para/abc123/cv-gino-lencina.pdf"), "private-pdf");
+  put(join(dir, "para/abc123/cv-gino-lencina.pdf.json"), "{}");
+  return dir;
+};
+const runSync = (root, env) => spawnSync(process.execPath, [join(process.cwd(), "scripts/propuestas-sync.mjs")], {
+  encoding: "utf8",
+  cwd: process.cwd(),
+  env: { ...process.env, PROPOSALS_SOURCE: "", PROPOSALS_REPO_TOKEN: "", PROPOSALS_REPO_URL: "", PROPOSALS_TARGET_ROOT: root, ...env },
+});
+const tree = (dir) => (existsSync(dir) ? readdirSync(dir).sort() : []);
+
+test("propuestas:sync copies the private source, keeps ejemplo and removes stale proposals", () => {
+  const { base, root } = sandbox();
+  try {
+    const source = privateSource(join(base, "src-repo"));
+    const run = runSync(root, { PROPOSALS_SOURCE: source });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["abc123.md", "ejemplo.md"]);
+    assert.equal(readFileSync(join(root, "src/content/proposals/ejemplo.md"), "utf8"), "ejemplo");
+    assert.equal(readFileSync(join(root, "src/content/proposals/abc123.md"), "utf8"), "private proposal");
+    assert.deepEqual(tree(join(root, "public/para")), ["abc123", "ejemplo"]);
+    assert.deepEqual(tree(join(root, "public/para/abc123")), ["cv-gino-lencina.pdf", "cv-gino-lencina.pdf.json"]);
+    assert.equal(readFileSync(join(root, "public/para/ejemplo/cv-gino-lencina.pdf"), "utf8"), "ejemplo-pdf");
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("propuestas:sync uses ../portfolio-propuestas next to the target root when it exists", () => {
+  const { base, root } = sandbox();
+  try {
+    privateSource(join(base, "portfolio-propuestas"));
+    const run = runSync(root, {});
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["abc123.md", "ejemplo.md"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("propuestas:sync without source or token warns on stderr, exits 0 and changes nothing", () => {
+  const { base, root } = sandbox();
+  try {
+    const run = runSync(root, {});
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stderr, /propuestas/i);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["ejemplo.md", "stale1.md"]);
+    assert.deepEqual(tree(join(root, "public/para")), ["ejemplo", "stale1"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+const bareRepo = (base) => {
+  const work = privateSource(join(base, "seed"));
+  const bare = join(base, "private.git");
+  const git = (...args) => execFileSync("git", args, { cwd: work, stdio: "pipe" });
+  git("init", "-q");
+  git("add", ".");
+  git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "seed");
+  execFileSync("git", ["clone", "-q", "--bare", work, bare], { stdio: "pipe" });
+  return bare;
+};
+
+test("propuestas:sync clones with the token, copies, removes its temp dir and never prints the token", () => {
+  const { base, root } = sandbox();
+  const scratch = mkdtempSync(join(tmpdir(), "proposals-tmp-"));
+  try {
+    const bare = bareRepo(base);
+    const run = runSync(root, { PROPOSALS_REPO_TOKEN: TOKEN, PROPOSALS_REPO_URL: pathToFileURL(bare).href, TMPDIR: scratch });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["abc123.md", "ejemplo.md"]);
+    assert.deepEqual(tree(join(root, "public/para")), ["abc123", "ejemplo"]);
+    assert.deepEqual(readdirSync(scratch), []);
+    assert.ok(!run.stdout.includes(TOKEN) && !run.stderr.includes(TOKEN));
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("propuestas:sync fails with a token-free message when the clone fails and leaves the target untouched", () => {
+  const { base, root } = sandbox();
+  const scratch = mkdtempSync(join(tmpdir(), "proposals-tmp-"));
+  try {
+    const missingUrl = pathToFileURL(join(base, "does-not-exist.git")).href;
+    const run = runSync(root, { PROPOSALS_REPO_TOKEN: TOKEN, PROPOSALS_REPO_URL: missingUrl, TMPDIR: scratch });
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /propuestas/i);
+    assert.ok(!run.stdout.includes(TOKEN) && !run.stderr.includes(TOKEN));
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["ejemplo.md", "stale1.md"]);
+    assert.deepEqual(readdirSync(scratch), []);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("npm run propuesta writes into <PROPOSALS_SOURCE>/proposals when a local source is configured", () => {
+  const source = mkdtempSync(join(tmpdir(), "propuesta-source-"));
+  const before = tree("src/content/proposals");
+  mkdirSync(join(source, "proposals"));
+  try {
+    const run = spawnSync(process.execPath, ["scripts/propuesta.mjs", "Acme SA"], { encoding: "utf8", env: { ...process.env, PROPOSALS_DIR: "", PROPOSALS_SOURCE: source } });
+    assert.equal(run.status, 0, run.stderr);
+    const files = readdirSync(join(source, "proposals"));
+    assert.equal(files.length, 1);
+    assert.match(files[0], /^[0-9a-z]{6}\.md$/);
+    assert.deepEqual(tree("src/content/proposals"), before);
+  } finally {
+    rmSync(source, { recursive: true, force: true });
+  }
+});
+
+test("copyProposalAssets copies non-ejemplo proposal PDFs and manifests into <source>/para/<slug>/", async () => {
+  const { copyProposalAssets } = await import("../scripts/proposals-source.mjs");
+  const { base, root } = sandbox();
+  try {
+    put(join(root, "public/para/stale1/cv-gino-lencina.pdf.json"), "{}");
+    const source = join(base, "private");
+    mkdirSync(source);
+    const copied = copyProposalAssets(source, root);
+    assert.deepEqual(copied, ["stale1"]);
+    assert.deepEqual(tree(join(source, "para")), ["stale1"]);
+    assert.deepEqual(tree(join(source, "para/stale1")), ["cv-gino-lencina.pdf", "cv-gino-lencina.pdf.json"]);
+    assert.equal(readFileSync(join(source, "para/stale1/cv-gino-lencina.pdf"), "utf8"), "stale-pdf");
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test(".gitignore keeps private proposals out of the public repo but not ejemplo", () => {
+  const ignored = (path) => spawnSync("git", ["check-ignore", "-q", path]).status === 0;
+  assert.ok(ignored("src/content/proposals/abc123.md"));
+  assert.ok(ignored("public/para/abc123/cv-gino-lencina.pdf"));
+  assert.ok(!ignored("src/content/proposals/ejemplo.md"));
+  assert.ok(!ignored("public/para/ejemplo/cv-gino-lencina.pdf"));
+});
+
+test("netlify.toml builds with the proposals sync and .env.example lists the placeholders only", () => {
+  const toml = readFileSync("netlify.toml", "utf8");
+  assert.match(toml, /command\s*=\s*"npm run propuestas:sync && npm run build"/);
+  assert.match(toml, /publish\s*=\s*"dist"/);
+  const env = readFileSync(".env.example", "utf8");
+  assert.match(env, /^PROPOSALS_REPO_TOKEN=\S*$/m);
+  assert.match(env, /^PROPOSALS_SOURCE=\S*$/m);
+  assert.doesNotMatch(env, /github_pat_|ghp_/);
+});
+
+test("README documents Propuestas privadas setup", () => {
+  const readme = readFileSync("README.md", "utf8");
+  const section = readme.split(/^## Propuestas privadas$/m)[1]?.split(/^## /m)[0] ?? "";
+  for (const needle of ["portfolio-propuestas", "Contents", "PROPOSALS_REPO_TOKEN", "Netlify", "npm run cv:pdf", "npm run propuestas:sync"]) {
+    assert.ok(section.includes(needle), `falta ${needle}`);
+  }
+});
+
+test("propuestas:sync fails clearly when an explicit PROPOSALS_SOURCE does not exist and leaves the target untouched", () => {
+  const { base, root } = sandbox();
+  try {
+    const run = runSync(root, { PROPOSALS_SOURCE: join(base, "tipo") });
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /PROPOSALS_SOURCE/);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["ejemplo.md", "stale1.md"]);
+    assert.deepEqual(tree(join(root, "public/para")), ["ejemplo", "stale1"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("propuestas:sync fails when an explicit PROPOSALS_SOURCE has no proposals/ dir", () => {
+  const { base, root } = sandbox();
+  try {
+    mkdirSync(join(base, "vacio"));
+    const run = runSync(root, { PROPOSALS_SOURCE: join(base, "vacio") });
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /PROPOSALS_SOURCE/);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["ejemplo.md", "stale1.md"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("npm run propuesta does not create a mistyped PROPOSALS_SOURCE", () => {
+  const base = mkdtempSync(join(tmpdir(), "propuesta-typo-"));
+  const typo = join(base, "tipo");
+  try {
+    const run = spawnSync(process.execPath, ["scripts/propuesta.mjs", "Acme SA"], { encoding: "utf8", env: { ...process.env, PROPOSALS_DIR: "", PROPOSALS_SOURCE: typo } });
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /PROPOSALS_SOURCE/);
+    assert.equal(existsSync(typo), false);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("propuestas:sync skips symlinks from the private source and reports them on stderr", () => {
+  const { base, root } = sandbox();
+  try {
+    const source = privateSource(join(base, "src-repo"));
+    put(join(base, "outside/secret.txt"), "outside");
+    symlinkSync(join(base, "outside/secret.txt"), join(source, "para/abc123/link.txt"));
+    symlinkSync(join(base, "outside"), join(source, "para/abc123/linkdir"));
+    symlinkSync(join(base, "outside"), join(source, "para/linked"));
+    symlinkSync(join(base, "outside/secret.txt"), join(source, "proposals/link.md"));
+    const run = runSync(root, { PROPOSALS_SOURCE: source });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(tree(join(root, "public/para/abc123")), ["cv-gino-lencina.pdf", "cv-gino-lencina.pdf.json"]);
+    assert.deepEqual(tree(join(root, "public/para")), ["abc123", "ejemplo"]);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["abc123.md", "ejemplo.md"]);
+    assert.match(run.stderr, /link\.txt/);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("propuestas:sync includes the git spawn error, token-free, when git cannot start", () => {
+  const { base, root } = sandbox();
+  try {
+    mkdirSync(join(base, "nobin"));
+    const run = runSync(root, { PROPOSALS_REPO_TOKEN: TOKEN, PROPOSALS_REPO_URL: "https://example.invalid/x.git", PATH: join(base, "nobin") });
+    assert.notEqual(run.status, 0);
+    assert.match(run.stderr, /ENOENT/);
+    assert.ok(!run.stdout.includes(TOKEN) && !run.stderr.includes(TOKEN));
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["ejemplo.md", "stale1.md"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("git never receives PROPOSALS_REPO_TOKEN in its environment", () => {
+  const { base, root } = sandbox();
+  try {
+    const bin = join(base, "bin");
+    put(join(bin, "git"), `#!/bin/sh\nenv > "${join(base, "git-env.txt")}"\nexit 1\n`);
+    chmodSync(join(bin, "git"), 0o755);
+    const run = runSync(root, { PROPOSALS_REPO_TOKEN: TOKEN, PROPOSALS_REPO_URL: "https://example.invalid/x.git", PATH: `${bin}:${process.env.PATH}` });
+    assert.notEqual(run.status, 0);
+    const dumped = readFileSync(join(base, "git-env.txt"), "utf8");
+    assert.ok(!dumped.includes("PROPOSALS_REPO_TOKEN"));
+    assert.ok(!dumped.includes(TOKEN));
+    assert.match(dumped, /GIT_CONFIG_VALUE_0=Authorization: Basic /);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("git clone errors are scrubbed when the token is part of the URL path", () => {
+  const { base, root } = sandbox();
+  try {
+    const url = pathToFileURL(join(base, TOKEN, "missing.git")).href;
+    const run = runSync(root, { PROPOSALS_REPO_TOKEN: TOKEN, PROPOSALS_REPO_URL: url });
+    assert.notEqual(run.status, 0);
+    assert.ok(!run.stdout.includes(TOKEN) && !run.stderr.includes(TOKEN));
+    assert.match(run.stderr, /\*\*\*/);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("withClonedSource keeps the token out of .git/config and removes the clone when the callback throws", async () => {
+  const { withClonedSource } = await import("../scripts/proposals-source.mjs");
+  const { base } = sandbox();
+  try {
+    const bare = bareRepo(base);
+    const env = { PROPOSALS_REPO_TOKEN: TOKEN, PROPOSALS_REPO_URL: pathToFileURL(bare).href };
+    let cloneDir;
+    assert.throws(
+      () => withClonedSource(env, (clone) => {
+        cloneDir = clone;
+        const config = readFileSync(join(clone, ".git/config"), "utf8");
+        const auth = Buffer.from(`x-access-token:${TOKEN}`).toString("base64");
+        assert.ok(!config.includes(TOKEN) && !config.includes(auth));
+        assert.ok(existsSync(join(clone, "proposals/abc123.md")));
+        throw new Error("boom");
+      }),
+      /boom/,
+    );
+    assert.equal(existsSync(join(cloneDir, "..")), false);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("syncFrom pruning never follows symlinks and keeps non-proposal entries", () => {
+  const { base, root } = sandbox();
+  try {
+    put(join(base, "outside/keep.txt"), "keep");
+    symlinkSync(join(base, "outside"), join(root, "public/para/linkdir"));
+    symlinkSync(join(base, "outside/keep.txt"), join(root, "src/content/proposals/link.md"));
+    put(join(root, "src/content/proposals/notes.txt"), "notes");
+    put(join(root, "public/para/loose.txt"), "loose");
+    const source = privateSource(join(base, "src-repo"));
+    const run = runSync(root, { PROPOSALS_SOURCE: source });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(readFileSync(join(base, "outside/keep.txt"), "utf8"), "keep");
+    assert.deepEqual(tree(join(base, "outside")), ["keep.txt"]);
+    assert.deepEqual(tree(join(root, "src/content/proposals")), ["abc123.md", "ejemplo.md", "notes.txt"]);
+    assert.deepEqual(tree(join(root, "public/para")), ["abc123", "ejemplo", "loose.txt"]);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test("README Propuestas privadas documents permission name, owner, expiry and secret scope", () => {
+  const readme = readFileSync("README.md", "utf8");
+  const section = readme.split(/^## Propuestas privadas$/m)[1]?.split(/^## /m)[0] ?? "";
+  for (const needle of ["Contents: Read-only", "GinoL221", "expiración", "rotes", "secreta"]) {
+    assert.ok(section.includes(needle), `falta ${needle}`);
   }
 });

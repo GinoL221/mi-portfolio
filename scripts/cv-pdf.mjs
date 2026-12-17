@@ -5,6 +5,7 @@ import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import { hashCvMain } from "./cv-text.mjs";
+import { copyProposalAssets, localSource, syncFrom } from "./proposals-source.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve(".astro/playwright-browsers");
 
@@ -32,6 +33,17 @@ function pruneOrphanProposalDirs() {
     }
   }
 }
+
+let source = null;
+if (!process.argv[2]) {
+  try {
+    source = localSource();
+  } catch (error) {
+    console.error(`cv:pdf: ${error.message}`);
+    process.exit(1);
+  }
+}
+if (source) syncFrom(source, process.cwd());
 
 const targets = process.argv[2]
   ? [{ route: process.argv[2], output: process.argv[3] ?? "public/cv-gino-lencina.pdf" }]
@@ -162,6 +174,9 @@ try {
     copyFileSync(stagedPdf, output);
     copyFileSync(`${stagedPdf}.json`, `${output}.json`);
     console.log(`Wrote ${output} from ${route}`);
+  }
+  if (source) {
+    for (const slug of copyProposalAssets(source, process.cwd())) console.log(`Copied para/${slug} to ${source}`);
   }
 } finally {
   await browser?.close();
