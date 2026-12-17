@@ -42,6 +42,29 @@ const tagName = (key: string) => TAGS[key as keyof typeof TAGS]?.name ?? key;
   </section>
 
   <section>
+    <h2>Proyectos</h2>
+    {cv.projects.map((project) => <article class="cv-entry">
+      <h3>{project.title}</h3>
+      {project.tagline && <p>{project.tagline}</p>}
+      {project.tags.length > 0 && <p class="cv-meta">{project.tags.map((tag) => tagName(tag)).join(", ")}</p>}
+      <p class="cv-links">
+        {project.link !== project.github && <a href={project.link}>{project.link}</a>}
+        <a href={project.github}>{project.github}</a>
+      </p>
+    </article>)}
+  </section>
+
+  <section class="cv-keep">
+    <h2>Habilidades</h2>
+    <div class="cv-skills">
+      {cv.skills.map((group) => <article class="cv-entry">
+        <h3>{group.name}</h3>
+        <p>{group.skills.map((skill) => skill.name).join(", ")}</p>
+      </article>)}
+    </div>
+  </section>
+
+  <section>
     <h2>Formación</h2>
     {cv.education.map((entry) => <article class="cv-entry">
       <div class="cv-entry-head"><h3>{entry.degree}</h3><time>{entry.period}</time></div>
@@ -59,29 +82,6 @@ const tagName = (key: string) => TAGS[key as keyof typeof TAGS]?.name ?? key;
         </ul>
       </section>)}
     </div>
-  </section>
-
-  <section class="cv-keep">
-    <h2>Habilidades</h2>
-    <div class="cv-skills">
-      {cv.skills.map((group) => <article class="cv-entry">
-        <h3>{group.name}</h3>
-        <p>{group.skills.map((skill) => skill.name).join(", ")}</p>
-      </article>)}
-    </div>
-  </section>
-
-  <section>
-    <h2>Proyectos</h2>
-    {cv.projects.map((project) => <article class="cv-entry">
-      <h3>{project.title}</h3>
-      {project.tagline && <p>{project.tagline}</p>}
-      {project.tags.length > 0 && <p class="cv-meta">{project.tags.map((tag) => tagName(tag)).join(", ")}</p>}
-      <p class="cv-links">
-        {project.link !== project.github && <a href={project.link}>{project.link}</a>}
-        <a href={project.github}>{project.github}</a>
-      </p>
-    </article>)}
   </section>
 </main>
 

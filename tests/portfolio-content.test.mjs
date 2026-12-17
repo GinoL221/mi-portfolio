@@ -217,3 +217,9 @@ test("buildCv honors a custom project selection and order", async () => {
   assert.equal(defaults.experience.length, 1);
   assert.equal(defaults.education.length, 2);
 });
+
+test("the CV lists projects right after experience, before skills, education and certifications", () => {
+  const cvHtml = readFileSync("dist/cv/index.html", "utf8");
+  const headings = [...cvHtml.matchAll(/<h2\b[^>]*>([^<]+)<\/h2>/g)].map(([, text]) => text.trim());
+  assert.deepEqual(headings, ["Sobre mí", "Experiencia", "Proyectos", "Habilidades", "Formación", "Certificaciones"]);
+});
