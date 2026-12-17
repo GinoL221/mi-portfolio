@@ -91,6 +91,8 @@ Flujo de trabajo:
 4. Haz commit y push en el repo privado.
 5. Vuelve a desplegar en Netlify.
 
+Los agentes (OpenCode, Claude Code, Codex, Pi) pueden asistir en los pasos 1 y 2 a partir de un aviso laboral pegado usando [`skills/tailored-proposal/SKILL.md`](skills/tailored-proposal/SKILL.md): el borrador queda marcado con `REEMPLAZAR` para que lo revises antes de generar el PDF, sin scrapear LinkedIn ni inventar datos.
+
 ## 📫 Contacto
 
 - 📧 Email: **<ginolencina@gmail.com>**  

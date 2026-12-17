@@ -762,3 +762,65 @@ test("README Propuestas privadas documents permission name, owner, expiry and se
     assert.ok(section.includes(needle), `falta ${needle}`);
   }
 });
+
+test("tailored-proposal skill follows skill-creator contract and S6/S7/S9 rules", () => {
+  const skill = readFileSync("skills/tailored-proposal/SKILL.md", "utf8");
+  const frontmatterMatch = skill.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+  assert.ok(frontmatterMatch, "SKILL.md must have YAML frontmatter");
+  const [, frontmatter, body] = frontmatterMatch;
+
+  assert.match(frontmatter, /^name:\s*tailored-proposal$/m);
+  const descMatch = frontmatter.match(/^description:\s*"([^"\n]+)"$/m);
+  assert.ok(descMatch, "description must be a single quoted physical line");
+  assert.ok(descMatch[1].startsWith("Trigger:"), "description must start with Trigger:");
+  assert.ok(descMatch[1].length <= 250, `description too long (${descMatch[1].length} chars)`);
+  assert.match(frontmatter, /^license:\s*\S+/m);
+  assert.match(frontmatter, /^metadata:\s*$/m);
+  assert.match(frontmatter, /^\s+author:\s*\S+/m);
+  assert.match(frontmatter, /^\s+version:\s*\S+/m);
+  assert.ok(!/^Keywords:/m.test(skill) && !/^## Keywords$/m.test(skill), "must not contain a Keywords section");
+
+  const expectedSections = [
+    "## Activation Contract",
+    "## Hard Rules",
+    "## Decision Gates",
+    "## Execution Steps",
+    "## Output Contract",
+    "## References",
+  ];
+  let lastIndex = -1;
+  for (const heading of expectedSections) {
+    const idx = body.indexOf(heading);
+    assert.ok(idx > lastIndex, `missing or out-of-order section: ${heading}`);
+    lastIndex = idx;
+  }
+
+  const wordCount = body.trim().split(/\s+/).length;
+  assert.ok(wordCount < 750, `SKILL.md body should stay compact (got ${wordCount} words)`);
+
+  for (const needle of [
+    "LinkedIn",
+    "Never invent",
+    "REEMPLAZAR",
+    "Uncovered Requirements",
+    "npm run propuesta",
+    "Never run `npm run cv:pdf` automatically",
+    "references/proposal-format.md",
+  ]) {
+    assert.ok(body.includes(needle), `SKILL.md missing rule/reference: ${needle}`);
+  }
+});
+
+test("tailored-proposal reference, AGENTS.md, and README.md stay aligned", () => {
+  const reference = readFileSync("skills/tailored-proposal/references/proposal-format.md", "utf8");
+  for (const needle of ["REEMPLAZAR", "npm run propuesta", "npm run cv:pdf", "src/data/skills.ts", "portfolio-propuestas"]) {
+    assert.ok(reference.includes(needle), `proposal-format.md missing: ${needle}`);
+  }
+
+  const agents = readFileSync("AGENTS.md", "utf8");
+  assert.ok(agents.includes("tailored-proposal"), "AGENTS.md must register tailored-proposal");
+  assert.ok(agents.includes("skills/tailored-proposal/SKILL.md"), "AGENTS.md must reference SKILL.md path");
+
+  const readme = readFileSync("README.md", "utf8");
+  assert.ok(readme.includes("skills/tailored-proposal/SKILL.md"), "README.md must mention SKILL.md path");
+});
