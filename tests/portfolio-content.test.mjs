@@ -223,8 +223,24 @@ test("the CV PDF text stream starts with the name before Sobre mí", () => {
   const text = execFileSync("pdftotext", ["-raw", "public/cv-gino-lencina.pdf", "-"], { encoding: "utf8" });
   const words = text.replace(/\s+/g, " ").trim();
   assert.match(words, /^Gino Lencina\b/);
-  assert.equal(words.split("Gino Lencina").length - 1, 2, "the name appears only in the heading and the about text, never duplicated");
+  assert.equal(words.split("Gino Lencina").length - 1, 3, "the name appears in the heading, the about text and the page-2 running head");
   assert.ok(words.indexOf("Gino Lencina") < words.indexOf("Sobre mí"));
+  const lastName = words.lastIndexOf("Gino Lencina");
+  assert.ok(lastName > words.indexOf("Mundo-3D"), "the running head comes after the Proyectos content, at the start of page 2");
+  assert.ok(lastName < words.indexOf("Formación"), "the running head comes before the page-2 sections");
+  assert.equal(words.split("ginolencina@gmail.com").length - 1, 2, "the email appears in the contact list and the page-2 running head");
+});
+
+test("the CV PDF text keeps every skill category and skill name separated by spaces", async () => {
+  const { SKILLS } = await import("../src/data/skills.ts");
+  const text = execFileSync("pdftotext", ["-raw", "public/cv-gino-lencina.pdf", "-"], { encoding: "utf8" });
+  const words = text.replace(/\s+/g, " ");
+  for (const category of SKILLS) {
+    assert.ok(words.includes(category.name), `category "${category.name}" extracted verbatim`);
+    const joined = category.skills.map((skill) => skill.name).join(", ");
+    assert.ok(words.includes(joined), `skills "${joined}" extracted joined by ", "`);
+    for (const skill of category.skills) assert.ok(words.includes(skill.name), `skill "${skill.name}" extracted verbatim`);
+  }
 });
 
 test("the CV lists skills with identity, then projects right after experience, before education and certifications", () => {
