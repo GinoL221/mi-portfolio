@@ -1,9 +1,11 @@
 ---
+import { PROFILE } from "@/data/profile";
+
 const currentYear = new Date().getFullYear();
 ---
 <footer class="site-footer">
   <div class="footer-inner">
-    <span>&copy; {currentYear} <a href="https://www.linkedin.com/in/ginolencina/">Gino</a>. Unos pocos derechos reservados.</span>
+    <span>&copy; {currentYear} <a href={PROFILE.linkedin.href}>{PROFILE.givenName}</a>. Unos pocos derechos reservados.</span>
     <ul><li><a href="/">Inicio</a></li><li><a href="/#contacto">Contacto</a></li></ul>
   </div>
 </footer>

@@ -45,6 +45,14 @@ Ejecutá `npm run test:e2e` para compilar el sitio y verificar navegación, pale
 - 🎧 **[Spotify Clone](https://github.com/GinoL221/Spotify-clon)** — Clon visual de Spotify con reproducción de audio (Astro + React).  
 - 🛒 **[Mercado Liebre](https://github.com/GinoL221/Mercado_Liebre)** — Ecommerce inicial con HTML, CSS y JS.
 
+## CV
+
+El PDF descargable se genera desde los mismos datos del portfolio. Para regenerarlo después de cambiar el perfil, la experiencia o los proyectos:
+
+```bash
+npm run cv:pdf
+```
+
 ## 📫 Contacto
 
 - 📧 Email: **<ginolencina@gmail.com>**  

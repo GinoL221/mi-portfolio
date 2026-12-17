@@ -6,6 +6,7 @@ import { ClientRouter } from "astro:transitions";
 import { getImage } from "astro:assets";
 
 import portrait from "@/assets/me.jpeg";
+import { PROFILE } from "@/data/profile";
 import { SITE_EMAIL } from "@/data/site";
 
 import Header from "@/components/Header.astro";
@@ -26,19 +27,19 @@ const person = {
   "@context": "https://schema.org",
   "@type": "Person",
   "@id": new URL("/#gino-lencina", siteUrl).href,
-  name: "Gino Lencina",
-  jobTitle: "Desarrollador Full Stack",
-  description: "Desarrollador Full Stack con foco en Java, Spring Boot y React.",
+  name: PROFILE.name,
+  jobTitle: PROFILE.jobTitle,
+  description: PROFILE.description,
   url: siteUrl.href,
   image: new URL(portraitImage.src, siteUrl).href,
   email: `mailto:${SITE_EMAIL}`,
   address: {
     "@type": "PostalAddress",
-    addressLocality: "San Miguel",
-    addressRegion: "Buenos Aires",
-    addressCountry: "AR",
+    addressLocality: PROFILE.location.locality,
+    addressRegion: PROFILE.location.region,
+    addressCountry: PROFILE.location.country,
   },
-  sameAs: ["https://github.com/GinoL221", "https://www.linkedin.com/in/ginolencina/"],
+  sameAs: [PROFILE.github.href, PROFILE.linkedin.href],
   knowsAbout: ["Java", "Spring Boot", "Spring Security", "React", "TypeScript", "SvelteKit", "MySQL", "Node.js", "Tailwind CSS", "Docker", "Playwright", "REST API", "JWT"],
 };
 

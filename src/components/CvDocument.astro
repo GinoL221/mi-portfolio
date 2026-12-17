@@ -1,0 +1,140 @@
+---
+import type { CvModel } from "@/lib/cv";
+import { TAGS } from "@/data/projects";
+
+interface Props {
+  cv: CvModel;
+}
+
+const { cv } = Astro.props;
+const { profile } = cv;
+const location = `${profile.location.locality}, ${profile.location.region}, ${profile.location.countryName}`;
+const tagName = (key: string) => TAGS[key as keyof typeof TAGS]?.name ?? key;
+---
+
+<main class="cv">
+  <header class="cv-header">
+    <p class="cv-kicker">CV</p>
+    <h1>{profile.name}</h1>
+    <p class="cv-role">{profile.role}</p>
+    <p>{location}</p>
+    <p class="cv-availability">{profile.availability}</p>
+    <ul class="cv-contact">
+      <li><a href={`mailto:${profile.email}`}>{profile.email}</a></li>
+      <li><a href={profile.github.href}>{profile.github.label}</a></li>
+      <li><a href={profile.linkedin.href}>{profile.linkedin.label}</a></li>
+    </ul>
+  </header>
+
+  <section>
+    <h2>Sobre mí</h2>
+    {cv.about.map((paragraph) => <p>{paragraph.map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}</p>)}
+  </section>
+
+  <section>
+    <h2>Experiencia</h2>
+    {cv.experience.map((entry) => <article class="cv-entry">
+      <div class="cv-entry-head"><h3>{entry.title}</h3><time>{entry.date}</time></div>
+      <p class="cv-meta">{entry.company}</p>
+      <p>{entry.description}</p>
+      {entry.link && <p><a href={entry.link}>{entry.link}</a></p>}
+    </article>)}
+  </section>
+
+  <section>
+    <h2>Formación</h2>
+    {cv.education.map((entry) => <article class="cv-entry">
+      <div class="cv-entry-head"><h3>{entry.degree}</h3><time>{entry.period}</time></div>
+      <p>{entry.institution}{entry.note && <> · {entry.note}</>}</p>
+    </article>)}
+  </section>
+
+  <section>
+    <h2>Certificaciones</h2>
+    <div class="cv-columns">
+      {cv.certifications.map((group) => <section class="cv-entry">
+        {group.name !== "Certificaciones" && <h3>{group.name}</h3>}
+        <ul>
+          {group.items.map((item) => <li><strong>{item.name}{item.date && <> · <time>{item.date}</time></>}</strong><span>{item.institution}</span></li>)}
+        </ul>
+      </section>)}
+    </div>
+  </section>
+
+  <section class="cv-keep">
+    <h2>Habilidades</h2>
+    <div class="cv-skills">
+      {cv.skills.map((group) => <article class="cv-entry">
+        <h3>{group.name}</h3>
+        <p>{group.skills.map((skill) => skill.name).join(", ")}</p>
+      </article>)}
+    </div>
+  </section>
+
+  <section>
+    <h2>Proyectos</h2>
+    {cv.projects.map((project) => <article class="cv-entry">
+      <h3>{project.title}</h3>
+      {project.tagline && <p>{project.tagline}</p>}
+      {project.tags.length > 0 && <p class="cv-meta">{project.tags.map((tag) => tagName(tag)).join(", ")}</p>}
+      <p class="cv-links">
+        {project.link !== project.github && <a href={project.link}>{project.link}</a>}
+        <a href={project.github}>{project.github}</a>
+      </p>
+    </article>)}
+  </section>
+</main>
+
+<style>
+  .cv {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 40px 24px 72px;
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .cv h1, .cv h2, .cv h3 { font-family: var(--display); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .cv h1 { font-size: clamp(2rem, 4vw, 2.8rem); }
+  .cv h2 { font-size: 1.25rem; margin: 1.35rem 0 0.55rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--line); break-after: avoid; }
+  .cv h3 { font-size: 1rem; }
+  .cv p, .cv li { color: var(--ink-2); }
+  .cv strong { color: var(--ink); }
+  .cv a { color: var(--violet-ink); font-weight: 700; text-underline-offset: 3px; }
+  .cv-kicker { color: var(--violet-ink); font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; }
+  .cv-role { margin-top: 6px; color: var(--ink); font-size: 1.05rem; font-weight: 700; }
+  .cv-availability { font-weight: 700; color: var(--ink); }
+  .cv-header { padding-bottom: 4px; }
+  .cv-contact { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 8px 0 0; padding: 0; list-style: none; }
+  .cv-contact a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+  .cv-entry { break-inside: avoid; margin-top: 12px; }
+  .cv-entry-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .cv-entry time, .cv-meta { color: var(--ink-3); font-weight: 600; }
+  .cv-entry p + p { margin-top: 4px; }
+  .cv-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; }
+  .cv-columns ul, .cv-skills { list-style: none; padding: 0; }
+  .cv-columns li { break-inside: avoid; padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .cv-columns li strong, .cv-columns li span { display: block; }
+  .cv-skills { display: grid; gap: 8px; }
+  .cv-links { display: flex; flex-direction: column; gap: 2px; }
+  .cv-links a { font-weight: 600; overflow-wrap: anywhere; }
+  @media (max-width: 700px) {
+    .cv { padding: 28px 16px 56px; }
+    .cv-entry-head, .cv-columns { display: block; }
+  }
+  @media print {
+    .cv { max-width: none; padding: 0; font-size: 9.6pt; line-height: 1.32; }
+    .cv h1 { font-size: 20pt; }
+    .cv h2 { font-size: 12pt; margin: 9pt 0 3pt; }
+    .cv h3 { font-size: 10.5pt; }
+    .cv-role { font-size: 11pt; }
+    .cv a { color: var(--ink); text-decoration: none; font-weight: 700; }
+    .cv-header, .cv-keep { break-inside: avoid; }
+    .cv-contact { gap: 0 16pt; margin-top: 2pt; }
+    .cv-contact a { min-height: 0; min-width: 0; }
+    .cv-entry { margin-top: 6pt; }
+    .cv-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 4pt 14pt; }
+    .cv-columns li { padding: 2pt 0; }
+  }
+</style>

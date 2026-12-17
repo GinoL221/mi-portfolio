@@ -1,1 +1,3 @@
-export const SITE_EMAIL = "ginolencina@gmail.com";
+import { PROFILE } from "./profile";
+
+export const SITE_EMAIL = PROFILE.email;

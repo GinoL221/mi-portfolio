@@ -9,6 +9,7 @@ const claraCaseStudy = readFileSync("dist/projects/clara/index.html", "utf8");
 const missing = readFileSync("dist/404.html", "utf8");
 const featured = home.match(/<aside\b[^>]*aria-label="Proyecto destacado"[\s\S]*?<\/aside>/)?.[0];
 const articles = [...home.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)].map(([article]) => article);
+const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 test("header navigation links the five sections and has no theme control", () => {
   const nav = home.match(/<nav\b[^>]*aria-label="Secciones"[\s\S]*?<\/nav>/)?.[0];
@@ -128,4 +129,91 @@ test("the Clara card shows the home screen and its case study adds a captioned g
   assert.match(claraCaseStudy, /<figcaption[^>]*>Primero el nivel de riesgo, después qué hacer\.<\/figcaption>/);
   assert.match(claraCaseStudy, /<figcaption[^>]*>En un celular de 360 px, la jerarquía se mantiene\.<\/figcaption>/);
   assert.doesNotMatch(mundoCaseStudy, /aria-label="Capturas"/);
+});
+
+test("the hero links to the downloadable CV", () => {
+  const intro = home.match(/<section\b[^>]*id="inicio"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(intro);
+  const link = [...intro.matchAll(/<a\b[^>]*>Descargar CV<\/a>/g)].map(([element]) => element);
+  assert.equal(link.length, 1);
+  assert.match(link[0], /class="[^"]*\bbtn\b/);
+  assert.match(link[0], /href="\/cv-gino-lencina\.pdf"/);
+  assert.match(link[0], /\sdownload(?:\s*=\s*"[^"]*")?(?=[\s>])/);
+});
+
+test("/cv renders profile, experience, education, certifications and case studies from the data", async () => {
+  const { PROFILE } = await import("../src/data/profile.ts");
+  const { EXPERIENCE } = await import("../src/data/experience.ts");
+  const { EDUCATION } = await import("../src/data/education.ts");
+  const { CORE_CERTIFICATIONS, AI_CERTIFICATIONS } = await import("../src/data/certifications.ts");
+  const cv = readFileSync("dist/cv/index.html", "utf8");
+  const main = cv.match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0]?.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  assert.ok(main);
+  assert.match(main, new RegExp(escapeRegExp(PROFILE.name)));
+  assert.match(main, new RegExp(escapeRegExp(PROFILE.role)));
+  assert.match(main, new RegExp(escapeRegExp(PROFILE.availability)));
+  assert.match(main, new RegExp(escapeRegExp(PROFILE.location.locality)));
+  assert.match(main, new RegExp(escapeRegExp(PROFILE.email)));
+  assert.match(main, new RegExp(escapeRegExp(PROFILE.github.href)));
+  assert.match(main, new RegExp(escapeRegExp(PROFILE.linkedin.href)));
+  for (const entry of EXPERIENCE) {
+    assert.match(main, new RegExp(escapeRegExp(entry.title)));
+    assert.match(main, new RegExp(escapeRegExp(entry.company)));
+    assert.match(main, new RegExp(escapeRegExp(entry.date)));
+    assert.match(main, new RegExp(escapeRegExp(entry.description.slice(0, 40))));
+  }
+  for (const entry of EDUCATION) {
+    assert.match(main, new RegExp(escapeRegExp(entry.degree)));
+    assert.match(main, new RegExp(escapeRegExp(entry.institution)));
+    assert.match(main, new RegExp(escapeRegExp(entry.period)));
+    if (entry.note) assert.match(main, new RegExp(escapeRegExp(entry.note)));
+  }
+  for (const item of [...CORE_CERTIFICATIONS, ...AI_CERTIFICATIONS]) {
+    assert.match(main, new RegExp(escapeRegExp(item.name)));
+  }
+  for (const title of ["Dental Clinic", "Clara", "Mundo-3D"]) {
+    assert.match(main, new RegExp(title));
+  }
+  assert.doesNotMatch(main, /TuHospedaje|Movies App|Spotify Clone|Mercado Liebre/);
+  assert.doesNotMatch(main, /tel:|\+54\b/);
+  assert.doesNotMatch(main, /\b(tenés|podés|hacés|mirá|entrás|probás)\b/i);
+});
+
+test("/cv is noindex and absent from the sitemap", () => {
+  const cv = readFileSync("dist/cv/index.html", "utf8");
+  assert.match(cv, /<meta\b[^>]*name="robots"[^>]*content="noindex"/);
+  const sitemap = readFileSync("dist/sitemap-0.xml", "utf8");
+  assert.doesNotMatch(sitemap, /\/cv\/?</);
+});
+
+test("the staleness guard names npm run cv:pdf when the PDF text hash differs", async () => {
+  const { assertCvTextFresh } = await import("../scripts/cv-text.mjs");
+  assert.throws(() => assertCvTextFresh("stale-hash", "fresh-hash"), /npm run cv:pdf/);
+});
+
+test("a fresh CV PDF matches the normalized text of /cv", async () => {
+  const { hashCvMain, assertCvTextFresh } = await import("../scripts/cv-text.mjs");
+  const cv = readFileSync("dist/cv/index.html", "utf8");
+  const manifest = JSON.parse(readFileSync("public/cv-gino-lencina.pdf.json", "utf8"));
+  assert.equal(manifest.source, "/cv");
+  assertCvTextFresh(hashCvMain(cv), manifest.textSha256);
+});
+
+test("buildCv honors a custom project selection and order", async () => {
+  const { buildCv } = await import("../src/lib/cv.ts");
+  const projects = [
+    { id: "late", title: "Late", description: "Later case study", tagline: "Late tagline", link: "https://late.example", github: "https://github.com/example/late", order: 3, tags: ["react"] },
+    { id: "early", title: "Early", description: "Earlier case study", tagline: "Early tagline", link: "https://early.example", github: "https://github.com/example/early", order: 1, tags: ["java"] },
+    { id: "practice", title: "Practice", description: "No tagline", link: "https://practice.example", github: "https://github.com/example/practice", order: 2, tags: [] },
+    { id: "hidden", title: "Hidden", description: "Draft", tagline: "Hidden tagline", link: "https://hidden.example", github: "https://github.com/example/hidden", order: 0, draft: true, tags: [] },
+  ];
+  const custom = buildCv({ projects, projectIds: ["practice", "late", "missing"], skillCategoryOrder: ["Testing", "Backend", "Unknown"] });
+  assert.deepEqual(custom.projects.map((project) => project.title), ["Practice", "Late"]);
+  assert.deepEqual(custom.skills.slice(0, 2).map((group) => group.name), ["Testing", "Backend"]);
+  assert.equal(custom.skills.length, 5);
+  const defaults = buildCv({ projects });
+  assert.deepEqual(defaults.projects.map((project) => project.id), ["early", "late"]);
+  assert.equal(defaults.profile.email.length > 0, true);
+  assert.equal(defaults.experience.length, 1);
+  assert.equal(defaults.education.length, 2);
 });

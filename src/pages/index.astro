@@ -7,6 +7,7 @@ import { EXPERIENCE } from "@/data/experience";
 import { SKILLS } from "@/data/skills";
 import { EDUCATION } from "@/data/education";
 import { CORE_CERTIFICATIONS, AI_CERTIFICATIONS } from "@/data/certifications";
+import { ABOUT, PROFILE } from "@/data/profile";
 import { SITE_EMAIL } from "@/data/site";
 ---
 
@@ -37,10 +38,10 @@ import { SITE_EMAIL } from "@/data/site";
     </SectionContainer>
     <SectionContainer id="sobre-mi" class="detail-section">
       <h2>Sobre mí</h2>
-      <div class="about-copy"><p>Soy <strong>Gino Lencina</strong>, Desarrollador Web Full Stack orientado a la construcción de aplicaciones modernas y escalables. Mi stack principal es <strong>Java, Spring Boot, React, Node.js y MySQL</strong>, con foco en arquitecturas limpias y código de calidad.</p><p>Me apasiona resolver problemas complejos mediante el uso de <strong>patrones de diseño</strong> y metodologías ágiles como <strong>Scrum</strong>.</p></div>
+      <div class="about-copy">{ABOUT.map((paragraph) => <p>{paragraph.map((part) => part.strong ? <strong>{part.text}</strong> : part.text)}</p>)}</div>
     </SectionContainer>
     <SectionContainer id="contacto" class="detail-section contact-section">
-      <div class="contact-card"><h2>Contacto</h2><div class="contact-links"><a class="contact-button" href={`mailto:${SITE_EMAIL}`}>{SITE_EMAIL}</a><a href="https://github.com/GinoL221">GitHub</a><a href="https://www.linkedin.com/in/ginolencina/">LinkedIn</a></div></div>
+      <div class="contact-card"><h2>Contacto</h2><div class="contact-links"><a class="contact-button" href={`mailto:${SITE_EMAIL}`}>{SITE_EMAIL}</a><a href={PROFILE.github.href}>{PROFILE.github.label}</a><a href={PROFILE.linkedin.href}>{PROFILE.linkedin.label}</a></div></div>
     </SectionContainer>
   </main>
 </Layout>
