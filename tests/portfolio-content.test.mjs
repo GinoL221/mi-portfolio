@@ -119,3 +119,13 @@ test("the Clara case study explains the hackathon, the AWS stack, the blind eval
   assert.match(claraCaseStudy, /Limitaciones/);
   assert.doesNotMatch(home + claraCaseStudy, /\b(entrás|probás|pegás|subís)\b/i);
 });
+
+test("the Clara card shows the home screen and its case study adds a captioned gallery", () => {
+  const card = articles.find((article) => article.includes("Clara"));
+  assert.ok(card);
+  assert.match(card, /clara-inicio\.[^"]*webp/);
+  assert.doesNotMatch(card, /clara-resultado|clara-movil/);
+  assert.match(claraCaseStudy, /<figcaption[^>]*>Primero el nivel de riesgo, después qué hacer\.<\/figcaption>/);
+  assert.match(claraCaseStudy, /<figcaption[^>]*>En un celular de 360 px y en alto contraste, la jerarquía se mantiene\.<\/figcaption>/);
+  assert.doesNotMatch(mundoCaseStudy, /aria-label="Capturas"/);
+});

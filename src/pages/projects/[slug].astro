@@ -26,11 +26,16 @@ const softwareApplication = {
 const images = import.meta.glob<{ default: ImageMetadata }>("/src/assets/projects/*.{jpeg,jpg,png,gif,webp}");
 const imagePath = `/src/assets/projects/${image}`;
 if (!images[imagePath]) throw new Error(`Project image not found: ${imagePath}`);
+const gallery = (project.data.gallery ?? []).map(({ image: file, alt, caption }) => {
+  const path = `/src/assets/projects/${file}`;
+  if (!images[path]) throw new Error(`Gallery image not found: ${path}`);
+  return { src: images[path], alt, caption };
+});
 ---
 <Layout title={`${title} — Case Study | Gino Lencina`} description={tagline} structuredData={[softwareApplication]}>
   <main class="case-page">
     <a class="back" href="/#proyectos">Volver a proyectos</a>
-    <CaseStudy project={project} heroImage={images[imagePath]} />
+    <CaseStudy project={project} heroImage={images[imagePath]} gallery={gallery} />
   </main>
 </Layout>
 <style>

@@ -3,7 +3,14 @@ title: "Clara - Asistente accesible para detectar mensajes de estafa"
 description: "Aplicación web accesible que analiza mensajes y avisos sospechosos y explica qué hacer: Svelte 5 y TypeScript sobre una arquitectura serverless en AWS, hecha para la Hackathon AWS desde Cero."
 link: "https://d1azp2zk5c2nay.cloudfront.net"
 github: "https://github.com/GinoL221/clara-aws-hackathon"
-image: "clara.webp"
+image: "clara-inicio.webp"
+gallery:
+  - image: "clara-resultado.webp"
+    alt: "Resultado de Clara para un SMS de cuenta bloqueada: alerta roja de Peligro y pasos a seguir si ya se abrió el enlace, se dio una contraseña o se pagó."
+    caption: "Primero el nivel de riesgo, después qué hacer."
+  - image: "clara-movil-alto-contraste.webp"
+    alt: "El mismo resultado en un celular de 360 px con alto contraste activado: fondo negro, texto blanco y amarillo, y la alerta de Peligro con borde."
+    caption: "En un celular de 360 px y en alto contraste, la jerarquía se mantiene."
 order: 2
 tags:
   - svelte

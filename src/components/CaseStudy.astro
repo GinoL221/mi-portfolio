@@ -7,8 +7,9 @@ import { SITE_EMAIL } from "@/data/site";
 interface Props {
   project: CollectionEntry<"projects">;
   heroImage: () => Promise<{ default: ImageMetadata }>;
+  gallery?: { src: () => Promise<{ default: ImageMetadata }>; alt: string; caption: string }[];
 }
-const { project, heroImage } = Astro.props;
+const { project, heroImage, gallery = [] } = Astro.props;
 const { title, github, link, tags, tagline, metrics } = project.data;
 const { Content } = await render(project);
 ---
@@ -28,6 +29,14 @@ const { Content } = await render(project);
     <div class="image"><Image src={heroImage()} alt={`Captura de pantalla de ${title}`} /></div>
   </div>
   <div class="case-study-content"><Content /></div>
+  {gallery.length > 0 && (
+    <section class="gallery" aria-labelledby="capturas">
+      <h2 id="capturas">Capturas</h2>
+      {gallery.map(({ src, alt, caption }) => (
+        <figure><Image src={src()} alt={alt} /><figcaption>{caption}</figcaption></figure>
+      ))}
+    </section>
+  )}
   <div class="closing"><h2>¿Trabajamos juntos?</h2><p>Hablemos de tu próximo proyecto.</p><div class="closing-actions"><a class="button primary" href={`mailto:${SITE_EMAIL}`}>Contactar</a><a class="back" href="/#proyectos">Volver a proyectos</a></div></div>
 </article>
 
@@ -47,6 +56,8 @@ const { Content } = await render(project);
   .case-study-content :global(th),.case-study-content :global(td){padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   .case-study-content :global(td code){white-space:nowrap}
   .case-study-content :global(th){background:#f8f7fc;color:var(--ink);font-weight:700;white-space:nowrap}
+  .gallery{max-width:70ch;margin:0 auto 64px}.gallery h2{font-family:var(--display);color:var(--ink);font-size:2rem;font-weight:800;letter-spacing:-.02em;margin-bottom:24px}
+  .gallery figure{margin:0 0 32px}.gallery img{display:block;width:auto;max-width:100%;height:auto;max-height:720px;margin-inline:auto;border:8px solid white;border-radius:18px;box-shadow:0 18px 36px -18px #18181b59}.gallery figcaption{margin-top:12px;text-align:center;color:var(--ink-2);font-size:.95rem;line-height:1.5}
   .closing-actions{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
   .closing{max-width:70ch;margin:0 auto;padding:32px;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59}.closing h2{font-family:var(--display);font-size:2rem;font-weight:800}.closing p{margin:8px 0 20px;color:var(--ink-2)}.back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-underline-offset:4px}
   @media(max-width:760px){.lead{grid-template-columns:minmax(0,1fr);padding:24px;gap:28px}.image{transform:rotate(1deg)}.closing{padding:24px}}
