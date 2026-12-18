@@ -25,7 +25,8 @@ rounded:
 spacing:
   page-max: "1200px"
   desktop-gutter: "32px"
-  mobile-gutter: "16px"
+  mobile-gutter: "20px"
+  mobile-gutter-wide: "24px"
   control-min: "44px"
 ---
 
@@ -35,7 +36,7 @@ spacing:
 
 **Creative North Star: "Abanico de tarjetas"**
 
-La presentación personal se entiende antes de interactuar. Las tarjetas le dan personalidad al saludo y reúnen foto, disponibilidad, stack y ubicación. Debajo, los proyectos demuestran el trabajo con capturas y enlaces reales.
+La presentación personal se entiende antes de interactuar. Las tarjetas le dan personalidad al saludo y reúnen foto, disponibilidad, stack y ubicación. Debajo del saludo, una frase de posicionamiento resume qué busca construir Gino; luego, los proyectos demuestran el trabajo con capturas y enlaces reales.
 
 **Key Characteristics:**
 - Tema claro único, con tinta oscura sobre blanco.
@@ -52,7 +53,7 @@ Bricolage Grotesque Variable da voz a títulos y encabezados de tarjetas; Onest 
 
 ## Layout
 
-La portada comparte un eje de lectura con las demás páginas. El menú muestra cinco enlaces directos en una fila en escritorio y colapsa en un botón `Menú` con popover nativo dentro de un encabezado de una fila en pantallas angostas (`360–390 px`). El abanico pasa a una grilla de dos columnas a 760 px o menos; Proyectos y los grupos de habilidades pasan a una columna en móvil. El caso de estudio y la 404 mantienen una salida visible antes del contenido largo.
+La portada comparte un eje de lectura con las demás páginas. Los márgenes laterales son de 32 px en escritorio y de 20 px (hasta 399 px) o 24 px (desde 400 px) en móvil. El menú muestra cinco enlaces directos en una fila en escritorio y colapsa en un botón `Menú` con popover nativo dentro de un encabezado de una fila en pantallas angostas (`360–390 px`). El abanico pasa a una grilla de dos columnas a 760 px o menos; Proyectos y los grupos de habilidades pasan a una columna en móvil. El caso de estudio y la 404 mantienen una salida visible antes del contenido largo.
 
 ## Elevation & Depth
 
@@ -65,6 +66,7 @@ Las tarjetas tienen esquinas suaves, las acciones esquinas menores y las etiquet
 ## Components
 
 - **Navegación:** avatar y nombre como enlace a inicio, más Proyectos, Experiencia, Formación, Sobre mí y Contacto.
+- **Saludo:** nombre, rol («Desarrollador de software orientado a producto»), frase de posicionamiento, disponibilidad y ubicación.
 - **Acciones:** fondo oscuro para la acción principal; fondo violeta suave para la secundaria de portada. Los enlaces de retorno nombran su destino.
 - **Abanico:** cuatro tarjetas que no requieren interacción para leer su contenido. En la 404, una versión breve ofrece volver a Proyectos.
 - **Proyectos y habilidades:** capturas reales y etiquetas de tecnologías; Dental Clinic lidera Proyectos, sin ocupar el saludo.

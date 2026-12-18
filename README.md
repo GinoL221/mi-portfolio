@@ -1,7 +1,7 @@
 # 🌐 Portfolio - Gino Lencina
 
 Bienvenido a mi portafolio personal.
-Este sitio está diseñado para mostrar mis proyectos, habilidades y trayectoria como **Desarrollador Web Full Stack**.
+Este sitio está diseñado para mostrar mis proyectos, habilidades y trayectoria como **desarrollador de software orientado a producto**: entiendo problemas y construyo aplicaciones web, desde la idea inicial hasta su implementación y despliegue.
 
 ## 📋 Descripción
 
@@ -31,21 +31,21 @@ Ejecutá `npm run test:e2e` para compilar el sitio y verificar navegación, pale
 
 - **Inicio** → Presentación, disponibilidad y abanico de tarjetas
 - **Proyectos** → Caso de estudio destacado y otros proyectos
-- **Experiencia y habilidades** → Trayectoria y stack agrupado por capa
+- **Experiencia y habilidades** → Proyectos propios o de formación desde enero de 2024, habilidades por capa y herramientas de IA, sin calificaciones
 - **Formación** → Educación formal y certificaciones
 - **Sobre mí** → Perfil profesional
 - **Contacto** → Links a redes y email
 
 ## 🚀 Proyectos destacados en el portfolio
 
-- 🦷 **[Dental Clinic](https://github.com/GinoL221/Dental-Clinic)** — Sistema de gestión de clínica dental (Java, Spring Boot, SvelteKit, MySQL, JWT).
+- 🦷 **[Dental Clinic](https://github.com/GinoL221/Dental-Clinic)** — Demo pública en un VPS propio de un sistema de gestión de clínica dental (Java, Spring Boot, SvelteKit, MySQL, JWT).
 - 🛡️ **[Clara](https://github.com/GinoL221/clara-aws-hackathon)** — Asistente accesible para detectar mensajes de estafa, hecho para la Hackathon AWS desde Cero (Svelte 5, TypeScript, AWS Lambda, Bedrock, Polly).
 - 🖨️ **[Mundo-3D](https://github.com/GinoL221/Mundo-3D)** — Tienda de piezas impresas en 3D con demo interactiva en sesiones aisladas (Astro, TypeScript, Node.js, Express, JWT).
 - 🎬 **[Movies App](https://github.com/GinoL221/Buscador_Peliculas)** — Aplicación en React que consume una API pública de películas.
 
 ## CV
 
-El PDF descargable se genera desde los mismos datos del portfolio. Para regenerarlo después de cambiar el perfil, la experiencia o los proyectos:
+El PDF descargable se genera localmente con Chromium desde los mismos datos del portfolio y se versiona en `public/`; no hay generación en el deploy. Para regenerarlo después de cambiar el perfil, la experiencia o los proyectos:
 
 ```bash
 npm run cv:pdf
@@ -72,7 +72,7 @@ El flujo online anterior sigue disponible por separado; `npm run cv:pdf` y `prop
 
 ## Propuestas
 
-Cada propuesta de trabajo tiene una página privada en `/para/<slug>` y su propio CV a medida. No hay enlaces desde el sitio público, las páginas llevan `noindex` y no figuran en el sitemap.
+Cada propuesta de trabajo tiene una página no listada en `/para/<slug>` y su propio CV a medida. No hay enlaces desde el sitio público, las páginas llevan `noindex` y no figuran en el sitemap, pero no es privada: cualquiera con la URL puede abrirla. No pongas información confidencial. Para postular sin publicar nada usa el flujo local (`npm run cv:local`, abajo).
 
 ```bash
 npm run propuesta -- "Empresa" "Puesto"

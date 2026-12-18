@@ -44,6 +44,7 @@ test("the tailored CV page is noindex and follows the proposal order", async ({ 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   const titles = await page.locator("main .cv-project h3").allTextContents();
   expect(titles.map((title) => title.split(" ")[0])).toEqual(["Clara", "Dental"]);
+  await expect(page.locator("main")).toContainText("Desarrollador de software orientado a producto");
   await expect(page.locator("header.site-header, footer.site-footer")).toHaveCount(0);
 });
 

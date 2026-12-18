@@ -1,6 +1,6 @@
 ---
 title: "Mundo-3D - Tienda de impresión 3D con demo interactiva"
-description: "Tienda de piezas impresas en 3D con demo interactiva: permite explorar como comprador, taller o administrador en una sesión aislada, probar el flujo completo sin pagos reales y restaurar el estado al salir."
+description: "Permite comprar piezas impresas en 3D y gestionar pedidos sin pagos reales: demo interactiva donde se explora como comprador, taller o administrador en una sesión aislada que se restaura al salir. Nació como proyecto final en equipo y después lo rehice y publiqué por mi cuenta."
 link: "https://mundo-3d.pages.dev"
 github: "https://github.com/GinoL221/Mundo-3D"
 image: "mundo-3d.webp"
@@ -11,7 +11,7 @@ tags:
   - node
   - express
   - jwt
-tagline: "Tienda de piezas impresas en 3D que se puede probar sin registrarse: sesiones demo aisladas, roles de comprador, taller y administrador, y ningún pago real."
+tagline: "Permite probar una tienda de piezas impresas en 3D sin registrarse: sesiones demo aisladas, tres roles y ningún pago real."
 metrics:
   - label: "Roles demo"
     value: "3"
@@ -44,5 +44,9 @@ Cada visitante recibe una sesión aislada sobre una base de prueba propia. Puede
 ## Resultados
 
 - La demo pública funciona y se puede probar sin instalar nada.
-- El CI corre pruebas de integración contra una base real y pruebas E2E con Playwright.
+- El CI corre pruebas de integración contra una base real y pruebas E2E con Playwright; no reporto cobertura.
 - Pasar la API a un VPS propio eliminó los arranques en frío del plan gratuito anterior.
+
+## Alcance de la demo
+
+Es una demo: los pedidos y los pagos son simulados y no se procesan compras reales. El proyecto original fue grupal; el rediseño, la migración, el carrito, los roles, la demo y la publicación descritos arriba los hice yo.

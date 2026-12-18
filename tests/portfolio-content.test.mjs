@@ -47,13 +47,13 @@ test("the introduction greets with the name and states the role once", () => {
   const intro = home.match(/<section\b[^>]*id="inicio"[\s\S]*?<\/section>/)?.[0];
   assert.ok(intro);
   assert.match(intro, /<h1[^>]*>Hola, soy <span[^>]*>Gino<\/span><\/h1>/);
-  assert.equal(intro.match(/Desarrollador Full Stack/g)?.length, 1);
+  assert.equal(intro.match(/Desarrollador de software orientado a producto/g)?.length, 1);
   assert.doesNotMatch(intro, /Dental Clinic/);
 });
 
-test("the introduction presents the stack without unsupported specialist claims", () => {
-  assert.match(home, /Desarrollador Full Stack.*Java.*Spring Boot.*React/);
-  assert.doesNotMatch(home, /Especialista en Java/);
+test("the introduction presents the product-oriented positioning without unsupported specialist claims", () => {
+  assert.match(home, /Desarrollador de software orientado a producto/);
+  assert.doesNotMatch(home, /Especialista en Java|Desarrollador Full Stack — Java/);
 });
 
 test("the missing page number is solid text", () => {
@@ -227,7 +227,7 @@ test("the CV PDF text stream starts with the name before Sobre mí", () => {
   const text = execFileSync("pdftotext", ["-raw", "public/cv-gino-lencina.pdf", "-"], { encoding: "utf8" });
   const words = text.replace(/\s+/g, " ").trim();
   assert.match(words, /^Gino Lencina\b/);
-  assert.equal(words.split("Gino Lencina").length - 1, 3, "the name appears in the heading, the about text and the page-2 running head");
+  assert.equal(words.split("Gino Lencina").length - 1, 2, "the name appears in the heading and the page-2 running head");
   assert.ok(words.indexOf("Gino Lencina") < words.indexOf("Sobre mí"));
   const lastName = words.lastIndexOf("Gino Lencina");
   assert.ok(lastName > words.indexOf("Mundo-3D"), "the running head comes after the Proyectos content, at the start of page 2");
@@ -251,6 +251,170 @@ test("the CV lists skills with identity, then projects right after experience, b
   const cvHtml = readFileSync("dist/cv/index.html", "utf8");
   const headings = [...cvHtml.matchAll(/<h2\b[^>]*>([^<]+)<\/h2>/g)].map(([, text]) => text.trim());
   assert.deepEqual(headings, ["Habilidades", "Sobre mí", "Experiencia", "Proyectos", "Formación", "Certificaciones"]);
+});
+
+const textOf = (html) => html
+  .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ")
+  .replace(/<\/(p|h\d|li|div|section|article|time|a)>/g, " ")
+  .replace(/<[^>]+>/g, "")
+  .replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"')
+  .replace(/\s+/g, " ").trim();
+const sectionOf = (html, id) => html.match(new RegExp(`<section\\b[^>]*\\bid="${id}"[\\s\\S]*?</section>`))?.[0] ?? "";
+const pdfWords = (path) => execFileSync("pdftotext", ["-raw", path, "-"], { encoding: "utf8" }).replace(/\s+/g, " ");
+const ROLE = "Desarrollador de software orientado a producto";
+const SUMMARY = "Me interesa entender problemas y construir aplicaciones web, desde la idea inicial hasta su implementación y despliegue.";
+const APPROVED_ABOUT = "Empecé a programar con Python y Java durante mi formación universitaria. Más adelante me orienté al desarrollo web, aprendiendo JavaScript, React, Node.js y TypeScript. Con el tiempo descubrí que lo que más disfruto es construir aplicaciones completas: entender una necesidad, explorar distintas soluciones y ver cómo una idea se convierte en algo funcional. Actualmente integro herramientas de inteligencia artificial en mi proceso de desarrollo para investigar, discutir decisiones técnicas, implementar funcionalidades y validar resultados. Busco incorporarme a un equipo donde pueda aportar, aprender de otros desarrolladores y seguir creciendo tanto en la parte técnica como en la construcción de producto.";
+const NEW_SKILLS = ["Python", "Linux", "AWS", "Claude Code", "Codex", "OpenCode", "Pi"];
+const PDFS = ["public/cv-gino-lencina.pdf", "public/para/ejemplo/cv-gino-lencina.pdf"];
+
+test("S2 the home leads with the product-oriented role and the approved summary, keeping contact and actions", () => {
+  const intro = textOf(sectionOf(home, "inicio"));
+  assert.ok(intro.includes(ROLE));
+  assert.ok(intro.includes(SUMMARY));
+  assert.match(home, new RegExp(`<title>[^<]*${ROLE}[^<]*</title>`));
+  assert.match(home, new RegExp(`<meta[^>]*name="description"[^>]*content="[^"]*${SUMMARY.slice(0, 40)}`));
+  assert.doesNotMatch(intro, /Full Stack — Java/);
+  for (const needle of ["Disponible para trabajar", "Busco sumarme a un equipo de desarrollo web.", "San Miguel, Buenos Aires", "Ver proyectos", "Contactar", "Descargar CV", "ginolencina@gmail.com"]) {
+    assert.ok(intro.includes(needle), `${needle} stays in the introduction`);
+  }
+});
+
+test("S3 the home About section carries the approved narrative verbatim in two paragraphs", () => {
+  const about = sectionOf(home, "sobre-mi");
+  assert.equal((about.match(/<p\b/g) ?? []).length, 2);
+  assert.ok(textOf(about).includes(APPROVED_ABOUT));
+});
+
+test("S3 the experience names independent and academic work since January 2024 with concrete contributions and no disclaimer", () => {
+  const experience = textOf(sectionOf(home, "experiencia"));
+  for (const needle of ["Desarrollo de proyectos independientes y académicos", "Enero 2024 - Actualidad", "turnos", "tiendas", "mensajes sospechosos", "bases de datos", "herramientas de IA"]) {
+    assert.ok(experience.includes(needle), needle);
+  }
+  assert.doesNotMatch(experience, /Freelance|escalables|alta calidad|Proyectos propios o de formación/i);
+  const titles = [...sectionOf(home, "experiencia").matchAll(/<h3\b[^>]*>([^<]+)<\/h3>\s*<p class="institution"[^>]*>([^<]+)</g)];
+  assert.equal(titles.length, 1);
+  assert.notEqual(titles[0][1].trim(), titles[0][2].trim(), "title and context are different texts");
+  assert.ok(!experience.includes("Desarrollo de proyectos independientes y académicos Desarrollo de proyectos independientes y académicos"));
+  for (const [name, text] of [["home", textOf(home)], ["llms.txt", readFileSync("public/llms.txt", "utf8")], ["cv", textOf(readFileSync("dist/cv/index.html", "utf8"))], ["cv pdf", pdfWords(PDFS[0])]]) {
+    assert.doesNotMatch(text, /sin clientes|ni empleador|no es experiencia comercial/i, `${name} reads as a disclaimer`);
+  }
+});
+
+test("S4 every previous skill stays and the agreed technologies and AI tools are listed without ratings", async () => {
+  const { SKILLS } = await import("../src/data/skills.ts");
+  assert.deepEqual(SKILLS.map((group) => group.name), ["Backend", "Frontend", "Bases de datos", "Testing", "Herramientas y metodologías"]);
+  const names = SKILLS.flatMap((group) => group.skills.map((skill) => skill.name));
+  for (const kept of ["Java", "Spring Boot", "Spring Security", "Node.js", "Express.js", "REST API", "JWT", "React", "JavaScript (ES6+)", "TypeScript", "HTML5", "CSS3", "Tailwind CSS", "Next.js", "Astro", "SvelteKit", "MySQL", "Flyway", "Testing Manual QA", "Playwright", "JUnit 5", "Vitest", "Git", "GitHub", "Docker", "Scrum", "Arquitectura MVC", "Arquitectura Hexagonal", "Patrones de Diseño"]) {
+    assert.ok(names.includes(kept), `${kept} stays`);
+  }
+  const cv = textOf(mainOf(readFileSync("dist/cv/index.html", "utf8")));
+  const experience = textOf(sectionOf(home, "experiencia"));
+  for (const added of NEW_SKILLS) {
+    assert.ok(names.includes(added), `${added} is listed`);
+    assert.ok(experience.includes(added), `${added} is on the home`);
+    assert.ok(cv.includes(added), `${added} is on the CV`);
+  }
+  assert.doesNotMatch(experience, /\b(experto|avanzado|intermedio|básico|nivel|[0-9]\/5|★)\b/i);
+});
+
+test("S5 each case lead names the problem and qualifies demo, group work and automated checks", () => {
+  const dental = textOf(caseStudy);
+  assert.ok(dental.includes("demo pública"));
+  assert.doesNotMatch(dental, /en producción|Despliegue real|590\+/);
+  assert.match(dental, /no un sistema de una clínica real|no es un sistema de una clínica real/);
+  assert.match(dental, /No ingreses datos personales ni clínicos reales/);
+  assert.doesNotMatch(dental, /gestiona datos reales de pacientes/);
+  for (const evidence of ["RBAC", "httpOnly", "Flyway", "Caddy", "eval()", "Playwright", "JUnit 5"]) assert.ok(dental.includes(evidence), `case body keeps ${evidence}`);
+  assert.match(dental, /no son una medición de cobertura/);
+  const clara = textOf(claraCaseStudy);
+  assert.match(clara, /axe-core/);
+  assert.match(clara, /no sustituye una auditoría completa/);
+  assert.match(clara, /mediciones propias/);
+  const mundo = textOf(mundoCaseStudy);
+  assert.match(mundo, /proyecto final en equipo/);
+  assert.match(mundo, /pagos[^.]*simulados/);
+  const cards = [featured, ...articles].map((card) => textOf(card));
+  const dentalCard = featured.match(/<p\b[^>]*>([^<]+)<\/p>/)[1];
+  assert.match(dentalCard, /turnos y pacientes/);
+  assert.match(dentalCard, /tres perfiles/);
+  assert.match(dentalCard, /demo pública/i);
+  assert.equal(dentalCard.split(/(?<=\.)\s+/).length, 2, "two brief sentences");
+  assert.ok(dentalCard.length < 190, "brief");
+  assert.doesNotMatch(dentalCard, /RBAC|JWT|Flyway|httpOnly|Caddy/, "no acronym list on the card");
+  assert.match(textOf(featured), /Java\s+Spring Boot\s+SvelteKit\s+MySQL\s+JWT/, "tags stay");
+  assert.match(cards.find((card) => card.includes("Clara")), /Ayuda a decidir si un mensaje o aviso es una estafa antes de actuar/);
+  assert.match(cards.find((card) => card.includes("Mundo-3D")), /Permite comprar piezas impresas en 3D/);
+  const movies = cards.find((card) => card.includes("Movies App"));
+  assert.match(movies, /Ayuda a encontrar qué película ver/);
+  assert.doesNotMatch(movies, /personalizadas|altamente/);
+});
+
+test("S6 both CV PDFs are two readable A4 pages with the new positioning, narrative and skills", () => {
+  for (const path of PDFS) {
+    const info = execFileSync("pdfinfo", [path], { encoding: "utf8" });
+    assert.match(info, /^Pages:\s+2$/m, path);
+    assert.match(info, /Page size:.*\(A4\)/, path);
+    const words = pdfWords(path);
+    assert.ok(words.includes(ROLE), `${path} role`);
+    assert.ok(words.includes(APPROVED_ABOUT), `${path} about`);
+    assert.ok(words.includes("Desarrollo de proyectos independientes y académicos"), `${path} experience`);
+    assert.doesNotMatch(words, /Freelance/, path);
+    for (const added of NEW_SKILLS) assert.ok(words.includes(added), `${path} ${added}`);
+  }
+});
+
+test("S6 the CV pages and PDFs keep their links and the example proposal title", () => {
+  for (const path of PDFS) {
+    const links = execFileSync("pdfinfo", ["-url", path], { encoding: "utf8" });
+    for (const url of ["mailto:ginolencina@gmail.com", "https://github.com/GinoL221", "https://www.linkedin.com/in/ginolencina/"]) {
+      assert.ok(links.includes(url), `${path} links ${url}`);
+    }
+  }
+  assert.match(pdfWords(PDFS[1]), /Desarrollador de software orientado a producto/);
+  assert.match(readFileSync("src/content/proposals/ejemplo.md", "utf8"), /^role: "Desarrollador Full Stack \(ejemplo\)"$/m);
+});
+
+test("S7 the docs describe the positioning, the real gutters and unlisted (not private) proposal pages", () => {
+  const product = readFileSync("PRODUCT.md", "utf8");
+  const design = readFileSync("DESIGN.md", "utf8");
+  const readme = readFileSync("README.md", "utf8");
+  const skill = readFileSync("skills/tailored-proposal/SKILL.md", "utf8");
+  const format = readFileSync("skills/tailored-proposal/references/proposal-format.md", "utf8");
+  assert.match(product, /orientado a producto/);
+  assert.doesNotMatch(product, /foco en Java, Spring Boot y React/);
+  assert.match(readme, /orientado a producto/);
+  assert.doesNotMatch(readme, /Full Stack\*\*/);
+  assert.match(design, /mobile-gutter: "20px"/);
+  assert.match(design, /mobile-gutter-wide: "24px"/);
+  assert.doesNotMatch(design, /mobile-gutter: "16px"/);
+  for (const [name, text] of [["PRODUCT.md", product], ["README.md", readme], ["tailored-proposal SKILL.md", skill], ["proposal-format.md", format]]) {
+    assert.doesNotMatch(text, /página privada|páginas privadas/i, `${name} calls /para/ pages private`);
+    assert.match(text, /no list(ada|adas)|unlisted/i, `${name} says /para/ pages are unlisted`);
+  }
+  assert.match(readme, /no es privada|no están protegidas|cualquiera con la URL/i);
+  assert.match(readme, /npm run cv:local/);
+});
+
+test("S7 llms.txt matches the public profile, skills and the four public projects without /para/", () => {
+  const llms = readFileSync("public/llms.txt", "utf8");
+  assert.match(llms, /^# Gino Lencina/);
+  assert.ok(llms.includes(ROLE));
+  assert.ok(llms.includes(SUMMARY));
+  assert.doesNotMatch(llms, /\/para\b|Full Stack con foco|Spotify|Mercado Liebre|TuHospedaje|en producción/i);
+  const projects = [...llms.matchAll(/^- \[([^\]]+)\]/gm)].map(([, name]) => name).filter((name) => /Dental Clinic|Clara|Mundo-3D|Movies App|Spotify|Liebre|TuHospedaje/.test(name));
+  assert.equal(projects.length, 4);
+  for (const name of ["Dental Clinic", "Clara", "Mundo-3D", "Movies App"]) assert.ok(projects.some((entry) => entry.startsWith(name)), name);
+  for (const url of ["https://dental-clinic.ginolencina.com.ar", "https://github.com/GinoL221/Dental-Clinic", "https://d1azp2zk5c2nay.cloudfront.net", "https://mundo-3d.pages.dev", "https://github.com/GinoL221/Buscador_Peliculas"]) assert.ok(llms.includes(url), url);
+  for (const skill of NEW_SKILLS) assert.ok(llms.includes(skill), `${skill} listed`);
+  assert.ok(llms.includes("Enero 2024"));
+  assert.ok(llms.includes("ginolencina@gmail.com"));
+});
+
+test("S2 the home title stays short and the description reads as two sentences", () => {
+  const title = home.match(/<title>([^<]+)<\/title>/)[1];
+  assert.ok(title.length <= 70, title);
+  const description = home.match(/<meta name="description" content="([^"]+)"/)[1];
+  assert.equal(description.split(/(?<=\.)\s+/).length, 2);
 });
 
 const EJEMPLO = "ejemplo";

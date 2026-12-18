@@ -1,6 +1,6 @@
 ---
 title: "Clara - Asistente accesible para detectar mensajes de estafa"
-description: "Aplicación web accesible que analiza mensajes y avisos sospechosos y explica qué hacer: Svelte 5 y TypeScript sobre una arquitectura serverless en AWS, hecha para la Hackathon AWS desde Cero."
+description: "Ayuda a decidir si un mensaje o aviso es una estafa antes de actuar: muestra primero el nivel de riesgo y explica qué hacer. Aplicación web accesible en Svelte 5 y TypeScript sobre una arquitectura serverless en AWS, hecha en solitario para la Hackathon AWS desde Cero."
 link: "https://d1azp2zk5c2nay.cloudfront.net"
 github: "https://github.com/GinoL221/clara-aws-hackathon"
 image: "clara-inicio.webp"
@@ -20,11 +20,11 @@ tags:
   - playwright
 tagline: "Ayuda a una persona mayor con baja visión a decidir si un mensaje es una estafa antes de actuar: muestra primero el nivel de riesgo, explica qué hacer y lo lee en voz alta."
 metrics:
-  - label: "Mensajes peligrosos alertados (prueba ciega)"
+  - label: "Mensajes peligrosos alertados (evaluación propia)"
     value: "20/20"
-  - label: "Falsas alarmas"
+  - label: "Falsas alarmas (evaluación propia)"
     value: "2/12"
-  - label: "Violaciones WCAG 2.2 AA"
+  - label: "Violaciones WCAG 2.2 AA detectadas por axe-core"
     value: "0"
   - label: "Deploy"
     value: "AWS serverless"
@@ -53,7 +53,8 @@ Un núcleo de reglas deterministas, compartido entre frontend y backend, fija un
 - En una evaluación ciega sobre conjuntos reservados en español e inglés, con la segunda opinión de IA activada, alertó 20/20 mensajes peligrosos en cada idioma, con 0/12 casos críticos clasificados como bajo riesgo y 2/12 falsas alarmas.
 - Las reglas locales solas no alcanzaban: dejaban pasar entre 5 y 8 de 12 casos críticos. Por eso la segunda opinión existe y se documenta como opcional.
 - El costo medido fue de unos USD 0,06 cada 1.000 análisis, con una latencia p95 de 1,45 s.
-- Las pruebas E2E pasan en Chromium y Firefox sin violaciones WCAG 2.2 AA.
+- Las pruebas E2E pasan en Chromium y Firefox y axe-core no reporta violaciones WCAG 2.2 AA.
+- Son mediciones propias sobre conjuntos reservados y acotados, no una validación independiente. axe-core detecta solo una parte de los problemas de accesibilidad: no sustituye una auditoría completa ni pruebas con personas usuarias.
 
 ## Limitaciones
 

@@ -18,7 +18,7 @@ Activate when the user pastes a job posting or role description to build a local
 - Use only existing non-draft project IDs (never `draft: true`), exact category names from `src/data/skills.ts`, at least one project, and no duplicates.
 - Always mark the drafted proposal body on line 1 with `[BORRADOR — REEMPLAZAR o editar y quitar esta línea antes de generar el PDF]` so rendering is blocked until the user edits and approves the message.
 - Never run `npm run cv:pdf` automatically. It and `npm run propuesta` belong to the separate online workflow. For local applications use only `npm run cv:local`.
-- Edit only the exact file path printed by `npm run cv:local -- draft` (`Created <path>`); never commit real drafts. Never run local rendering automatically; the user must approve the draft first. Never send `/para/` links.
+- Edit only the exact file path printed by `npm run cv:local -- draft` (`Created <path>`); never commit real drafts. Never run local rendering automatically; the user must approve the draft first. Never send `/para/` links: those pages are unlisted (noindex, no public links), not private.
 
 ## Decision Gates
 
