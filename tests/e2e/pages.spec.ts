@@ -9,6 +9,32 @@ test("case study provides readable content and a return link", async ({ page }) 
   await expect(page.locator(".case-study-content :not(pre) > code").first()).toBeVisible();
 });
 
+test("Clara case study links its demo and code", async ({ page }) => {
+  await page.goto("/projects/clara");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Clara");
+  await expect(page.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://d1azp2zk5c2nay.cloudfront.net");
+  await expect(page.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/clara-aws-hackathon");
+  await expect(page.locator(".case-study-content h2").first()).toBeVisible();
+});
+
+test("Clara case study shows a captioned screenshot gallery", async ({ page }) => {
+  await page.goto("/projects/clara");
+  const gallery = page.getByRole("region", { name: "Capturas" });
+  const figures = gallery.locator("figure");
+  await expect(figures).toHaveCount(2);
+  await expect(figures.nth(0).locator("figcaption")).toHaveText("Primero el nivel de riesgo, después qué hacer.");
+  await expect(figures.nth(1).locator("figcaption")).toHaveText("En un celular de 360 px, la jerarquía se mantiene.");
+  for (const figure of await figures.all()) {
+    await expect(figure.locator("img")).toBeVisible();
+    expect((await figure.locator("img").getAttribute("alt"))?.length).toBeGreaterThan(20);
+  }
+});
+
+test("case studies without a gallery render no screenshot region", async ({ page }) => {
+  await page.goto("/projects/mundo-3d");
+  await expect(page.getByRole("region", { name: "Capturas" })).toHaveCount(0);
+});
+
 test("Mundo-3D case study links its demo and code", async ({ page }) => {
   await page.goto("/projects/mundo-3d");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Mundo-3D");

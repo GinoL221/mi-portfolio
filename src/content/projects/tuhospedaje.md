@@ -4,7 +4,7 @@ description: "Plataforma web para búsqueda y reserva de alojamientos turístico
 link: "https://github.com/GinoL221/TuHospedaje"
 github: "https://github.com/GinoL221/TuHospedaje"
 image: "home-tuhospedaje.webp"
-order: 6
+order: 7
 tags:
   - java
   - springboot

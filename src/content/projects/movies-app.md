@@ -4,7 +4,7 @@ description: "Aplicación moderna para la búsqueda y exploración de películas
 link: "https://peliradar.netlify.app/"
 github: "https://github.com/GinoL221/Buscador_Peliculas"
 image: "movies-app.webp"
-order: 3
+order: 4
 tags:
   - react
   - javascript

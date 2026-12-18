@@ -14,6 +14,13 @@ const projects = defineCollection({
     tags: z.array(z.string()),
     tagline: z.string().optional(),
     draft: z.boolean().optional(),
+    gallery: z.array(
+      z.object({
+        image: z.string(),
+        alt: z.string(),
+        caption: z.string(),
+      })
+    ).optional(),
     metrics: z.array(
       z.object({
         label: z.string(),
