@@ -10,6 +10,8 @@ const { cv } = Astro.props;
 const { profile } = cv;
 const location = `${profile.location.locality}, ${profile.location.region}, ${profile.location.countryName}`;
 const tagName = (key: string) => TAGS[key as keyof typeof TAGS]?.name ?? key;
+// Four projects overflow page 1, so the last one opens page 2 and Formación follows it there.
+const flowEducation = cv.projects.length > 3;
 const visibleUrl = (href: string) => href.replace(/^https?:\/\/(?:www\.)?/, "").replace(/\/$/, "");
 ---
 
@@ -55,7 +57,8 @@ const visibleUrl = (href: string) => href.replace(/^https?:\/\/(?:www\.)?/, "").
 
     <section>
       <h2>Proyectos</h2>
-      {cv.projects.map((project) => <article class="cv-project">
+      {cv.projects.map((project, index) => <article class:list={["cv-project", { "cv-next": flowEducation && index === cv.projects.length - 1 }]}>
+        {flowEducation && index === cv.projects.length - 1 && <p class="cv-runhead"><span>{profile.name}</span><span>{profile.email}</span></p>}
         <h3>{project.title}</h3>
         {project.tagline && <p>{project.tagline}</p>}
         {project.tags.length > 0 && <p class="cv-tags">{project.tags.map((tag) => tagName(tag)).join(" · ")}</p>}
@@ -66,8 +69,8 @@ const visibleUrl = (href: string) => href.replace(/^https?:\/\/(?:www\.)?/, "").
       </article>)}
     </section>
 
-    <section class="cv-next">
-      <p class="cv-runhead"><span>{profile.name}</span><span>{profile.email}</span></p>
+    <section class:list={[{ "cv-next": !flowEducation }]}>
+      {!flowEducation && <p class="cv-runhead"><span>{profile.name}</span><span>{profile.email}</span></p>}
       <h2>Formación</h2>
       {cv.education.map((entry) => <article class="cv-entry">
         <div class="cv-entry-head"><h3>{entry.degree}</h3><time>{entry.period}</time></div>
@@ -312,6 +315,7 @@ const visibleUrl = (href: string) => href.replace(/^https?:\/\/(?:www\.)?/, "").
       page-break-before: always;
       padding-top: 18px;
     }
+    .cv-project .cv-runhead { margin-left: calc(-1 * var(--band) - 17px); }
     .cv-runhead {
       height: 0;
       width: calc(var(--band) - 60px);

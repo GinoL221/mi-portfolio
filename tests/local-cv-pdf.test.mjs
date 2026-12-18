@@ -376,3 +376,64 @@ test('personalized PDF and rejected draft leave caller cache and site untouched'
     assert.deepEqual(readFileSync(pdf), existing);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('four projects render as two A4 pages with every project, education, links and order intact', () => {
+  const root = fixture();
+  try {
+    const ids = ['dental-clinic', 'clara', 'mundo-3d', 'movies-app'];
+    const { slug, path } = draft(root);
+    const front = id => {
+      const text = readFileSync(join(root, 'src/content/projects', `${id}.md`), 'utf8');
+      const field = name => text.match(new RegExp(`^${name}: "(.+)"$`, 'm'))[1];
+      return { title: field('title'), link: field('link'), github: field('github') };
+    };
+    const projects = ids.map(front);
+    writeFileSync(path, readFileSync(path, 'utf8').replace(/projects:\n(?:  - .*\n)+/, `projects:\n${ids.map(id => `  - ${id}\n`).join('')}`).replace(/REEMPLAZAR[^\n]*/, 'Mensaje aprobado.'));
+    const render = run(root, 'render', slug);
+    const pdf = join(root, '.local-cv', `${slug}.pdf`);
+    assert.equal(render.status, 0, render.stderr);
+    assert.equal(render.stdout, `\n> mi-portfolio@0.0.1 cv:local\n> node scripts/local-cv-pdf.mjs render ${slug}\n\nWrote ${pdf}\n`);
+    assert.equal(render.stderr, '');
+    const info = spawnSync('pdfinfo', [pdf], { encoding: 'utf8' });
+    assert.equal(info.status, 0, info.stderr);
+    assert.match(info.stdout, /Pages:\s+2\n/);
+    assert.match(info.stdout, /Page size:\s+595\.\d+ x 84[12]\.\d+ pts \(A4\)/);
+    const pages = [1, 2].map(n => {
+      const result = spawnSync('pdftotext', ['-f', String(n), '-l', String(n), '-raw', pdf, '-'], { encoding: 'utf8' });
+      assert.equal(result.status, 0, result.stderr);
+      return result.stdout.replace(/\s+/g, ' ');
+    });
+    const all = pages.join(' ');
+    const at = needle => { const i = all.indexOf(needle); assert.ok(i >= 0, `${needle} is visible`); return i; };
+    const positions = projects.map(project => at(project.title));
+    assert.deepEqual([...positions].sort((a, b) => a - b), positions, 'projects keep the draft order');
+    const education = at('Formación');
+    assert.ok(education > positions.at(-1), 'education follows the projects');
+    assert.ok(at('Certificaciones') > education);
+    for (const [index, project] of projects.entries()) {
+      assert.ok(pages[0].includes(project.title) || pages[1].includes(project.title), `project ${index + 1} is on a page`);
+    }
+    assert.ok(pages[1].includes('Formación'), 'education starts no earlier than page 2');
+    const identity = readFileSync(join(root, 'src/data/profile.ts'), 'utf8').match(/[\w.+-]+@[\w.-]+\.\w+/)?.[0];
+    assert.ok(identity && pages[1].includes(identity), 'page 2 keeps the identity header');
+    const annotations = spawnSync('pdfinfo', ['-url', pdf], { encoding: 'utf8' });
+    assert.equal(annotations.status, 0, annotations.stderr);
+    const urls = annotations.stdout.split('\n').map(line => line.trim().split(/\s+/).pop());
+    for (const project of projects) { for (const url of [project.link, project.github]) assert.ok(urls.includes(new URL(url).href), url); }
+    const bbox = spawnSync('pdftotext', ['-bbox', pdf, '-'], { encoding: 'utf8' });
+    assert.equal(bbox.status, 0, bbox.stderr);
+    const pageBoxes = [...bbox.stdout.matchAll(/<page [^>]*>([\s\S]*?)<\/page>/g)];
+    assert.equal(pageBoxes.length, 2);
+    for (const [, body] of pageBoxes) {
+      const words = [...body.matchAll(/<word xMin="(-?[\d.]+)" yMin="(-?[\d.]+)" xMax="(-?[\d.]+)" yMax="(-?[\d.]+)">/g)].map(m => m.slice(1).map(Number));
+      assert.ok(words.length > 50);
+      for (const [x0, y0, x1, y1] of words) assert.ok(x0 >= 0 && y0 >= 0 && x1 <= 595.5 && y1 <= 842, 'text stays inside the page');
+      for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) {
+        const [a, b] = [words[i], words[j]];
+        const w = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), h = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+        // Poppler boxes use font metrics, so tightly leaded display lines legitimately touch; real collisions overlap most of the height.
+        assert.ok(!(w > 1 && h > 0.6 * Math.min(a[3] - a[1], b[3] - b[1])), `words ${i} and ${j} overlap`);
+      }
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
