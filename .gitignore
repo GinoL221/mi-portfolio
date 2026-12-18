@@ -1,3 +1,6 @@
+# Private local application drafts and PDFs
+.local-cv/
+
 # build output
 dist/
 

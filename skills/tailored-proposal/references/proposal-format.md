@@ -56,7 +56,11 @@ date: 2026-12-17
 <Concise, factual draft referencing only verified projects, stack, and experience from src/content/projects/*.md and src/data/*.ts.>
 ```
 
-## Two-Step Workflow Summary
+## Local workflow (default)
+
+Run `npm run cv:local -- draft "Empresa" "Puesto"`; edit the printed `.local-cv/<slug>.md`, order projects and skills, and remove `REEMPLAZAR` after approval. Then run `npm run cv:local -- render <slug>`. The PDF stays in `.local-cv/`, outside Git and deployment. It links to the public portfolio, not `/para/`. No sync, push or deployment is needed. The online commands below remain separate and must not be run automatically.
+
+## Legacy online workflow
 
 1. Run `npm run propuesta -- "<Company>" "<Role>"` and update frontmatter + `[BORRADOR — REEMPLAZAR ...]` body in the created file.
 2. User edits/approves the message and removes the `BORRADOR — REEMPLAZAR` line.

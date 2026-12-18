@@ -18,4 +18,4 @@ Source of truth for AI agents working in this repo (OpenCode, Claude Code, Codex
 - Never push, pull, delete remote branches, or run any remote-mutating git operation without asking the user first.
 
 ## Skills
-- `tailored-proposal` ([`skills/tailored-proposal/SKILL.md`](skills/tailored-proposal/SKILL.md)): build an evidence-based tailored proposal file (`/para/<slug>`) from a pasted job posting.
+- `tailored-proposal` ([`skills/tailored-proposal/SKILL.md`](skills/tailored-proposal/SKILL.md)): build an evidence-based local tailored CV draft from a pasted job posting; do not publish it.
