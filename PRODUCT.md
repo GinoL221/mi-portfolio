@@ -17,7 +17,7 @@ Presentar el perfil profesional, la experiencia y los proyectos de Gino para fac
 
 ## Posicionamiento
 
-Desarrollador Full Stack con foco en Java, Spring Boot y React. El portfolio muestra proyectos y decisiones técnicas concretas, además de las tecnologías utilizadas.
+Desarrollador de software orientado a producto: le interesa entender problemas y construir aplicaciones web, desde la idea inicial hasta su implementación y despliegue. La experiencia es de proyectos propios o de formación desde enero de 2024, sin implicar trabajo comercial. El portfolio muestra casos con el problema, las decisiones técnicas y sus límites, y declara el uso de herramientas de IA en el proceso de desarrollo. Las habilidades se listan sin calificaciones de dominio.
 
 ## Capacidades y límites
 
@@ -25,7 +25,7 @@ Desarrollador Full Stack con foco en Java, Spring Boot y React. El portfolio mue
 - Permitir el acceso al código y a los casos de estudio cuando estén disponibles.
 - Ofrecer contacto por correo y enlaces a perfiles profesionales.
 - Ofrecer un CV en PDF generado desde los mismos datos del portfolio.
-- Ofrecer, por propuesta de trabajo, una página privada sin enlaces públicos (`/para/<slug>`) con un mensaje propio y un CV reordenado, sin agregar datos nuevos.
+- Ofrecer, por propuesta de trabajo, una página no listada (`/para/<slug>`: sin enlaces públicos, `noindex` y fuera del sitemap; no es privada, cualquiera con la URL puede abrirla) con un mensaje propio y un CV reordenado, sin agregar datos nuevos.
 - Mantener el contenido profesional verificable y procurar su coherencia con el CV y LinkedIn.
 - Presentar información importante como texto HTML legible por personas y herramientas automáticas, sin depender de que un ATS visite o interprete el sitio. No se garantiza compatibilidad con todos los ATS.
 
@@ -33,7 +33,8 @@ Desarrollador Full Stack con foco en Java, Spring Boot y React. El portfolio mue
 
 - Proyectos en `src/content/projects/`.
 - Casos de estudio de Dental Clinic, Clara y Mundo-3D en `src/content/projects/dental-clinic.md`, `src/content/projects/clara.md` y `src/content/projects/mundo-3d.md`, con páginas de detalle generadas por `src/pages/projects/[slug].astro`.
-- Experiencia laboral en `src/data/experience.ts`.
+- Proyectos propios y de formación en `src/data/experience.ts`.
+- Las demos son públicas (p. ej. en un VPS propio), con datos ficticios; las cifras de pruebas y evaluaciones se presentan como mediciones propias, no como auditorías.
 
 ## Principios de producto
 

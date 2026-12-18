@@ -17,7 +17,10 @@ test("the CV page lists the profile and case studies without indexing", async ({
   const main = page.locator("main");
   await expect(main.getByRole("heading", { level: 1 })).toHaveText("Gino Lencina");
   await expect(main).toContainText("ginolencina@gmail.com");
-  await expect(main).toContainText("Freelance Full Stack Developer");
+  await expect(main).toContainText("Desarrollo de proyectos independientes y académicos");
+  await expect(main).toContainText("Desarrollador de software orientado a producto");
+  await expect(main).toContainText("Empecé a programar con Python y Java");
+  await expect(main).not.toContainText("Freelance");
   await expect(main).toContainText("Licenciatura en Sistemas");
   await expect(main).toContainText("Certified Tech Developer");
   await expect(main).toContainText("Dental Clinic");

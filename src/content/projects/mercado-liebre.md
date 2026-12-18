@@ -5,6 +5,7 @@ link: "https://super-jelly-27eda1.netlify.app/"
 github: "https://github.com/GinoL221/Mercado_Liebre"
 image: "mercado-liebre-app.webp"
 order: 6
+draft: true
 tags:
   - javascript
   - css

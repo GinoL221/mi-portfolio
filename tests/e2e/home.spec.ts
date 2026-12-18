@@ -109,8 +109,10 @@ test("there is no theme toggle in the single light theme", async ({ page }) => {
 test("hero introduces Gino with role, availability, location and direct actions", async ({ page }) => {
   const hero = page.locator("#inicio");
   await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Hola, soy Gino");
-  await expect(hero).toContainText("Desarrollador Full Stack — Java, Spring Boot y React");
+  await expect(hero).toContainText("Desarrollador de software orientado a producto");
+  await expect(hero).toContainText("Me interesa entender problemas y construir aplicaciones web, desde la idea inicial hasta su implementación y despliegue.");
   await expect(hero).toContainText("Disponible para trabajar");
+  await expect(hero).toContainText("Busco sumarme a un equipo de desarrollo web.");
   await expect(hero).toContainText("San Miguel, Buenos Aires");
   await expect(hero.getByRole("link", { name: "Ver proyectos" })).toHaveAttribute("href", /#proyectos$/);
   await expect(hero.getByRole("link", { name: "Contactar" })).toHaveAttribute("href", /^mailto:/);
@@ -160,7 +162,8 @@ test("projects lead with Dental Clinic and keep the other projects as articles",
   await expect(featured.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/dental-clinic");
   await expect(featured.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://dental-clinic.ginolencina.com.ar");
   const others = projects.locator("article");
-  expect(await others.count()).toBeGreaterThanOrEqual(3);
+  await expect(others).toHaveCount(3);
+  await expect(others.nth(2).getByRole("heading", { level: 4 })).toContainText("Movies App");
   for (const article of await others.all()) {
     await expect(article.locator("footer").getByRole("link", { name: "Código" })).toHaveAttribute("href", /github\.com/);
   }
@@ -182,7 +185,7 @@ test("Clara comes right after Dental Clinic, followed by Mundo-3D, each with its
   await expect(others.filter({ hasText: "Movies App" }).getByRole("link", { name: "Ver caso de estudio" })).toHaveCount(0);
   if (testInfo.project.name === "desktop") {
     const rows = await others.evaluateAll((cards) => new Set(cards.map((card) => Math.round(card.getBoundingClientRect().top))).size);
-    expect(rows).toBe(3);
+    expect(rows).toBe(2);
     const cols = await page.locator("#proyectos .project-grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
     expect(cols).toBe(2);
   }
@@ -191,6 +194,13 @@ test("Clara comes right after Dental Clinic, followed by Mundo-3D, each with its
 test("experience shows dated entries and skills grouped by layer", async ({ page }) => {
   const experience = page.locator("#experiencia");
   await expect(experience.locator("time").first()).toBeVisible();
+  await expect(experience).toContainText("Desarrollo de proyectos independientes y académicos");
+  await expect(experience).toContainText("Desarrollo aplicaciones web para gestionar turnos");
+  await expect(experience).not.toContainText("sin clientes");
+  await expect(experience).not.toContainText("Freelance");
+  for (const tool of ["Claude Code", "Codex", "OpenCode", "Pi", "Linux", "AWS", "Python"]) {
+    await expect(experience.getByRole("listitem").filter({ hasText: new RegExp(`^${tool}$`) })).toHaveCount(1);
+  }
   for (const group of ["Backend", "Frontend", "Bases de datos", "Testing", "Herramientas y metodologías"]) {
     await expect(experience.getByRole("heading", { name: group, exact: true })).toBeVisible();
   }
@@ -208,7 +218,8 @@ test("about is brief, has no photo and the page closes with contact", async ({ p
   const about = page.locator("#sobre-mi");
   await expect(about.locator("p")).toHaveCount(2);
   await expect(about.locator("img")).toHaveCount(0);
-  await expect(about).toContainText("Gino Lencina");
+  await expect(about).toContainText("Empecé a programar con Python y Java durante mi formación universitaria.");
+  await expect(about).toContainText("construcción de producto.");
   const contact = page.locator("#contacto");
   await expect(contact.getByRole("link", { name: /@/ })).toHaveAttribute("href", /^mailto:/);
   await expect(contact.getByRole("link", { name: "GitHub" })).toBeVisible();

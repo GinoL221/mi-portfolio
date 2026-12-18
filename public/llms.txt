@@ -1,25 +1,24 @@
 # Gino Lencina
 
-> Desarrollador Full Stack con foco en Java, Spring Boot y React. Vive en San Miguel, Buenos Aires (Argentina) y está disponible para trabajar.
+> Desarrollador de software orientado a producto. Me interesa entender problemas y construir aplicaciones web, desde la idea inicial hasta su implementación y despliegue. Vive en San Miguel, Buenos Aires (Argentina) y está disponible para trabajar.
 
 Portfolio: https://ginolencina-dev.netlify.app/
 CV (PDF): https://ginolencina-dev.netlify.app/cv-gino-lencina.pdf
 
 ## Perfil
 
-- Rol: Desarrollador Full Stack — Java, Spring Boot y React.
+- Rol: Desarrollador de software orientado a producto.
 - Ubicación: San Miguel, Buenos Aires, Argentina.
-- Disponibilidad: disponible para trabajar.
-- Stack principal: Java, Spring Boot, Spring Security, React, TypeScript, SvelteKit, MySQL, Node.js, Tailwind CSS, Docker, Playwright, REST API, JWT.
+- Disponibilidad: disponible para trabajar; busca sumarse a un equipo de desarrollo web.
+- Experiencia: desarrollo de proyectos independientes y académicos de aplicaciones web desde Enero 2024, con apoyo de herramientas de IA.
+- Habilidades: Java, Spring Boot, Spring Security, Node.js, Express.js, REST API, JWT, Python; React, JavaScript, TypeScript, HTML5, CSS3, Tailwind CSS, Next.js, Astro, SvelteKit; MySQL, Flyway; Testing Manual QA, Playwright, JUnit 5, Vitest; Git, GitHub, Docker, Linux, AWS, Claude Code, Codex, OpenCode, Pi, Scrum, Arquitectura MVC, Arquitectura Hexagonal, Patrones de Diseño.
 
 ## Proyectos
 
-- [Dental Clinic — caso de estudio](https://ginolencina-dev.netlify.app/projects/dental-clinic): sistema de gestión para clínicas dentales en producción con Java 21, Spring Boot 4.1, Spring Security y SvelteKit 2. Demo: https://dental-clinic.ginolencina.com.ar · Código: https://github.com/GinoL221/Dental-Clinic
-- [Clara — caso de estudio](https://ginolencina-dev.netlify.app/projects/clara): asistente web accesible para detectar mensajes de estafa, hecho para la Hackathon AWS desde Cero con Svelte 5, TypeScript, Lambda, Bedrock, Textract y Polly. Demo: https://d1azp2zk5c2nay.cloudfront.net · Código: https://github.com/GinoL221/clara-aws-hackathon
+- [Dental Clinic — caso de estudio](https://ginolencina-dev.netlify.app/projects/dental-clinic): gestión de turnos y pacientes desde tres perfiles (administración, odontología y paciente), con Java, Spring Boot y SvelteKit. Es una demo pública en un VPS propio. Demo: https://dental-clinic.ginolencina.com.ar · Código: https://github.com/GinoL221/Dental-Clinic
+- [Clara — caso de estudio](https://ginolencina-dev.netlify.app/projects/clara): ayuda a decidir si un mensaje es una estafa antes de actuar; hecha para la Hackathon AWS desde Cero con Svelte 5, TypeScript, Lambda, Bedrock, Textract y Polly. Demo: https://d1azp2zk5c2nay.cloudfront.net · Código: https://github.com/GinoL221/clara-aws-hackathon
 - [Mundo-3D — caso de estudio](https://ginolencina-dev.netlify.app/projects/mundo-3d): tienda de piezas impresas en 3D con demo interactiva y sesiones aisladas, hecha con Astro, TypeScript, Node.js y Express. Demo: https://mundo-3d.pages.dev · Código: https://github.com/GinoL221/Mundo-3D
 - [Movies App](https://peliradar.netlify.app/): explorador de películas que consume una API REST pública, hecho con React y JavaScript. Código: https://github.com/GinoL221/Buscador_Peliculas
-- [Spotify Clone](https://stremingmusic.netlify.app/): reproductor de música con Astro y React. Código: https://github.com/GinoL221/Spotify-clon
-- [Mercado Liebre](https://super-jelly-27eda1.netlify.app/): maquetación de un e-commerce con HTML5, CSS3 y JavaScript. Código: https://github.com/GinoL221/Mercado_Liebre
 
 ## Secciones del sitio
 

@@ -11,7 +11,7 @@ import { ABOUT, PROFILE } from "@/data/profile";
 import { SITE_EMAIL } from "@/data/site";
 ---
 
-<Layout title="Gino Lencina | Full Stack Developer - Java, Spring Boot & React" description="Portfolio profesional de Gino Lencina, desarrollador Full Stack con Java, Spring Boot y React. Proyectos web con foco en seguridad, pruebas y experiencia de usuario.">
+<Layout title="Gino Lencina | Desarrollador de software orientado a producto" description={`Portfolio de Gino Lencina, ${PROFILE.role.toLowerCase()}. ${PROFILE.summary}`}>
   <main class="home-main">
     <section id="inicio"><Hero /></section>
     <SectionContainer id="proyectos" class="projects-section">

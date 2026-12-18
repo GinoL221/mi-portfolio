@@ -62,6 +62,8 @@ Run `npm run cv:local -- draft "Empresa" "Puesto"`; edit the printed `.local-cv/
 
 ## Legacy online workflow
 
+`/para/<slug>` pages are unlisted (`noindex`, no public links, outside the sitemap), not private: anyone with the URL can open them. Keep confidential content out of them.
+
 1. Run `npm run propuesta -- "<Company>" "<Role>"` and update frontmatter + `[BORRADOR — REEMPLAZAR ...]` body in the created file.
 2. User edits/approves the message and removes the `BORRADOR — REEMPLAZAR` line.
 3. User runs `npm run cv:pdf` (syncs proposals, generates `/cv` and `/para/<slug>/cv-gino-lencina.pdf`, and copies non-`ejemplo` assets to `<source>/para/<slug>/`).
