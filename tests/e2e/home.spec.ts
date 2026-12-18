@@ -160,7 +160,8 @@ test("projects lead with Dental Clinic and keep the other projects as articles",
   await expect(featured.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/dental-clinic");
   await expect(featured.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://dental-clinic.ginolencina.com.ar");
   const others = projects.locator("article");
-  expect(await others.count()).toBeGreaterThanOrEqual(3);
+  await expect(others).toHaveCount(3);
+  await expect(others.nth(2).getByRole("heading", { level: 4 })).toContainText("Movies App");
   for (const article of await others.all()) {
     await expect(article.locator("footer").getByRole("link", { name: "Código" })).toHaveAttribute("href", /github\.com/);
   }
@@ -182,7 +183,7 @@ test("Clara comes right after Dental Clinic, followed by Mundo-3D, each with its
   await expect(others.filter({ hasText: "Movies App" }).getByRole("link", { name: "Ver caso de estudio" })).toHaveCount(0);
   if (testInfo.project.name === "desktop") {
     const rows = await others.evaluateAll((cards) => new Set(cards.map((card) => Math.round(card.getBoundingClientRect().top))).size);
-    expect(rows).toBe(3);
+    expect(rows).toBe(2);
     const cols = await page.locator("#proyectos .project-grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
     expect(cols).toBe(2);
   }

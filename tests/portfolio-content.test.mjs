@@ -82,11 +82,11 @@ test("projects with distinct website links retain them", () => {
   assert.ok(articles.some((article) => /Sitio web/i.test(article)));
 });
 
-test("the Spotify project links to its existing repository", () => {
-  const article = articles.find((item) => item.includes("Spotify Clone"));
-  assert.ok(article);
-  assert.match(article, /href="https:\/\/github\.com\/GinoL221\/Spotify-clon"/);
-  assert.doesNotMatch(article, /github\.com\/GinoL221\/spotify-clone/);
+test("the portfolio keeps Movies App and omits Spotify Clone and Mercado Liebre", () => {
+  assert.doesNotMatch(home, /Spotify Clone|Spotify-clon|Mercado Liebre|Mercado_Liebre/i);
+  const movies = articles.find((item) => item.includes("Movies App"));
+  assert.ok(movies);
+  assert.match(movies, /href="https:\/\/github\.com\/GinoL221\/Buscador_Peliculas"/);
 });
 
 test("Mundo-3D appears in secondary projects with case study, live demo and repo links", () => {

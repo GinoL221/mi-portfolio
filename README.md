@@ -41,9 +41,7 @@ Ejecutá `npm run test:e2e` para compilar el sitio y verificar navegación, pale
 - 🦷 **[Dental Clinic](https://github.com/GinoL221/Dental-Clinic)** — Sistema de gestión de clínica dental (Java, Spring Boot, SvelteKit, MySQL, JWT).
 - 🛡️ **[Clara](https://github.com/GinoL221/clara-aws-hackathon)** — Asistente accesible para detectar mensajes de estafa, hecho para la Hackathon AWS desde Cero (Svelte 5, TypeScript, AWS Lambda, Bedrock, Polly).
 - 🖨️ **[Mundo-3D](https://github.com/GinoL221/Mundo-3D)** — Tienda de piezas impresas en 3D con demo interactiva en sesiones aisladas (Astro, TypeScript, Node.js, Express, JWT).
-- 🎬 **[Movies App](https://github.com/GinoL221/Buscador_Peliculas)** — Aplicación en React que consume una API pública de películas.  
-- 🎧 **[Spotify Clone](https://github.com/GinoL221/Spotify-clon)** — Clon visual de Spotify con reproducción de audio (Astro + React).  
-- 🛒 **[Mercado Liebre](https://github.com/GinoL221/Mercado_Liebre)** — Ecommerce inicial con HTML, CSS y JS.
+- 🎬 **[Movies App](https://github.com/GinoL221/Buscador_Peliculas)** — Aplicación en React que consume una API pública de películas.
 
 ## CV
 

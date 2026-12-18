@@ -5,6 +5,7 @@ link: "https://stremingmusic.netlify.app/"
 github: "https://github.com/GinoL221/Spotify-clon"
 image: "spotify-clone.webp"
 order: 5
+draft: true
 tags:
   - astro
   - react
