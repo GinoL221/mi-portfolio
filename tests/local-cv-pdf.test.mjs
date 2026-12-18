@@ -82,7 +82,7 @@ test('local directory and draft are private even with permissive existing direct
 });
 
 // Replace only the fixture's own symlinks (never writing through them) with tiny stubs.
-function stubbedRender(mode, env = {}) {
+function prepareStub(mode, { astro = '', pdfinfo, patch } = {}) {
   const root = fixture();
   const { slug, path } = draft(root);
   writeFileSync(path, readFileSync(path, 'utf8').replace(/REEMPLAZAR[^\n]*/, 'Mensaje aprobado.'));
@@ -90,7 +90,7 @@ function stubbedRender(mode, env = {}) {
   writeFileSync(pdf, 'previous PDF');
   unlinkSync(join(root, 'node_modules/astro'));
   mkdirSync(join(root, 'node_modules/astro/bin'), { recursive: true });
-  writeFileSync(join(root, 'node_modules/astro/bin/astro.mjs'), '');
+  writeFileSync(join(root, 'node_modules/astro/bin/astro.mjs'), astro);
   unlinkSync(join(root, 'node_modules/@playwright'));
   mkdirSync(join(root, 'node_modules/@playwright/test'), { recursive: true });
   writeFileSync(join(root, 'node_modules/@playwright/test/package.json'), '{"name":"@playwright/test","type":"module","exports":"./index.js"}');
@@ -104,6 +104,13 @@ export const chromium = { launch: async options => {
       locator: () => ({ count: async () => 1 }),
       pdf: async ({ path }) => {
         writeFileSync(path, 'new PDF');
+        if (mode === 'stuck') {
+          process.kill(process.pid, 'SIGINT');
+          await new Promise(resolve => setTimeout(resolve, 100));
+          process.kill(process.pid, 'SIGINT');
+          setTimeout(() => {}, 20000);
+          await new Promise(() => {});
+        }
         if (mode.startsWith('sigint')) {
           process.kill(process.pid, 'SIGINT');
           await new Promise(resolve => setTimeout(resolve, 100));
@@ -111,15 +118,65 @@ export const chromium = { launch: async options => {
         }
       },
     }),
-    close: async () => { if (mode === 'close') throw new Error('close boom'); },
+    close: async () => { if (mode === 'close') throw new Error('close boom'); if (mode === 'stuck') await new Promise(() => {}); },
   };
 } };
 `);
-  const result = spawnSync(process.execPath, ['scripts/local-cv-pdf.mjs', 'render', slug], {
-    cwd: root, encoding: 'utf8', timeout: 30000, env: { PATH: process.env.PATH, HOME: root, TMPDIR: root, STUB_MODE: mode, ...env },
-  });
-  return { root, slug, pdf, result };
+  if (pdfinfo !== undefined) {
+    mkdirSync(join(root, 'bin'));
+    writeFileSync(join(root, 'bin/pdfinfo'), pdfinfo.script, { mode: pdfinfo.mode ?? 0o755 });
+  }
+  if (patch) {
+    const script = join(root, 'scripts/local-cv-pdf.mjs');
+    const text = readFileSync(script, 'utf8');
+    const patched = text.replace(...patch);
+    assert.notEqual(patched, text);
+    writeFileSync(script, patched);
+  }
+  const env = { PATH: pdfinfo === undefined ? process.env.PATH : join(root, 'bin'), HOME: root, TMPDIR: root, STUB_MODE: mode };
+  return { root, slug, pdf, env };
 }
+function stubbedRender(mode, env = {}, options) {
+  const stub = prepareStub(mode, options);
+  const result = spawnSync(process.execPath, ['scripts/local-cv-pdf.mjs', 'render', stub.slug], { cwd: stub.root, encoding: 'utf8', timeout: 30000, env: { ...stub.env, ...env } });
+  return { ...stub, result };
+}
+const pdfinfoScript = body => ({ script: `#!${process.execPath}\nimport { writeFileSync } from 'node:fs';\nwriteFileSync(new URL('../pdfinfo.pid', import.meta.url), String(process.pid));\n${body}\n` });
+const hang = 'setInterval(() => {}, 1000);';
+async function startRender(mode, options) {
+  const stub = prepareStub(mode, options);
+  const child = spawn(process.execPath, ['scripts/local-cv-pdf.mjs', 'render', stub.slug], { cwd: stub.root, env: stub.env, stdio: ['ignore', 'pipe', 'pipe'] });
+  let stderr = '';
+  child.stderr.on('data', data => { stderr += data; });
+  const closed = new Promise(resolve => child.on('close', (code, signal) => resolve({ code, signal, stderr })));
+  const file = join(stub.root, 'pdfinfo.pid');
+  for (let i = 0; i < 200 && !existsSync(file); i++) await new Promise(resolve => setTimeout(resolve, 50));
+  assert.ok(existsSync(file), 'pdfinfo started');
+  for (let i = 0; i < 100 && !readFileSync(file, 'utf8'); i++) await new Promise(resolve => setTimeout(resolve, 20));
+  return { ...stub, child, closed, pdfinfoPid: Number(readFileSync(file, 'utf8')) };
+}
+// A killed orphan may linger as a zombie in containers without an init reaper; a live process is never accepted.
+async function assertGone(pids) {
+  const alive = pid => {
+    try { process.kill(pid, 0); } catch (error) {
+      if (error.code === 'ESRCH') return false;
+      throw error;
+    }
+    if (process.platform !== 'linux') return true;
+    try { return !/^\d+ \(.*\) Z/.test(readFileSync(`/proc/${pid}/stat`, 'utf8')); }
+    catch (error) {
+      if (error.code === 'ENOENT') return true; // Recheck the PID on the next iteration.
+      throw error;
+    }
+  };
+  for (let i = 0; i < 100 && pids.some(alive); i++) await new Promise(resolve => setTimeout(resolve, 50));
+  for (const pid of pids) assert.equal(alive(pid), false, `process ${pid} is still running`);
+}
+const intact = ({ root, slug, pdf }) => {
+  assert.deepEqual(readdirSync(root).filter(n => n.startsWith('local-cv-build-')), []);
+  assert.deepEqual(readdirSync(join(root, '.local-cv')).sort(), [`${slug}.md`, `${slug}.pdf`]);
+  assert.equal(readFileSync(pdf, 'utf8'), 'previous PDF');
+};
 for (const [name, mode, message] of [
   ['browser.close rejection', 'close', 'close boom'],
   ['browser SIGINT while the PDF resolves', 'sigint', 'Interrupted by SIGINT'],
@@ -186,6 +243,64 @@ test('missing pdfinfo gives an actionable diagnostic and keeps the previous PDF'
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test('pdfinfo spawn failure without exit is reported promptly and keeps the previous PDF', () => {
+  const started = Date.now();
+  const stub = stubbedRender('ok', {}, { pdfinfo: { ...pdfinfoScript(''), mode: 0o644 } });
+  try {
+    assert.equal(stub.result.status, 1, stub.result.stderr);
+    assert.equal(stub.result.stdout, '');
+    assert.equal(stub.result.stderr, 'cv:local: pdfinfo could not read the generated PDF: spawnSync pdfinfo EACCES\n');
+    assert.ok(Date.now() - started < 15000, 'pending timer must not keep the process alive');
+    intact(stub);
+  } finally { rmSync(stub.root, { recursive: true, force: true }); }
+});
+
+for (const [name, options, message] of [
+  ['pdfinfo timeout', { pdfinfo: pdfinfoScript(hang), patch: ['const PDFINFO_TIMEOUT_MS = 30000', 'const PDFINFO_TIMEOUT_MS = 300'] }, 'pdfinfo could not read the generated PDF: spawnSync pdfinfo ETIMEDOUT'],
+  ['silent pdfinfo failure', { pdfinfo: pdfinfoScript('process.exit(2);') }, 'pdfinfo could not read the generated PDF: '],
+  ['build terminated by SIGTERM', { astro: "process.kill(process.pid, 'SIGTERM'); setInterval(() => {}, 1000);" }, 'Command failed (null)'],
+  ['build timeout', { astro: hang, patch: ['const BUILD_TIMEOUT_MS = 150000', 'const BUILD_TIMEOUT_MS = 300'] }, 'Build timed out'],
+  ['pdfinfo killed by SIGTERM', { pdfinfo: pdfinfoScript("process.kill(process.pid, 'SIGTERM'); setInterval(() => {}, 1000);") }, 'Interrupted by SIGTERM'],
+]) {
+  test(`${name} fails with a bounded diagnostic and keeps the previous PDF`, () => {
+    const stub = stubbedRender('ok', {}, options);
+    try {
+      assert.equal(stub.result.status, 1, stub.result.stderr);
+      assert.equal(stub.result.stdout, '');
+      assert.equal(stub.result.stderr, `cv:local: ${message}\n`);
+      intact(stub);
+    } finally { rmSync(stub.root, { recursive: true, force: true }); }
+  });
+}
+
+for (const [name, target, signal, message] of [
+  ['parent SIGINT', 'parent', 'SIGINT', 'Interrupted by SIGINT'],
+  ['parent SIGTERM', 'parent', 'SIGTERM', 'Interrupted by SIGTERM'],
+  ['foreground pdfinfo killed by SIGINT', 'child', 'SIGINT', 'Interrupted by SIGINT'],
+]) {
+  test(`interrupted pdfinfo (${name}) reports the signal, stops the child and keeps the previous PDF`, async () => {
+    const stub = await startRender('ok', { pdfinfo: pdfinfoScript(hang) });
+    try {
+      if (target === 'parent') stub.child.kill(signal); else process.kill(stub.pdfinfoPid, signal);
+      const result = await stub.closed;
+      assert.equal(result.code, 1);
+      assert.equal(result.stderr, `cv:local: ${message}\n`);
+      await assertGone([stub.pdfinfoPid]);
+      intact(stub);
+    } finally { stub.child.kill('SIGKILL'); rmSync(stub.root, { recursive: true, force: true }); }
+  });
+}
+
+test('repeated SIGINT forces exit with a stuck browser, cleaning own scratch and keeping the previous PDF', () => {
+  const stub = stubbedRender('stuck');
+  try {
+    assert.equal(stub.result.status, 130, stub.result.stderr);
+    assert.equal(stub.result.stdout, '');
+    assert.equal(stub.result.stderr, 'cv:local: Forced exit after repeated SIGINT\n');
+    intact(stub);
+  } finally { rmSync(stub.root, { recursive: true, force: true }); }
+});
+
 test('SIGINT stops an in-progress build and removes its scratch without replacing PDF', async () => {
   const root = fixture();
   try {
@@ -216,7 +331,7 @@ test('SIGINT stops an in-progress build and removes its scratch without replacin
     assert.notEqual(result.code, 0);
     assert.match(stderr, /Interrupted by SIGINT/);
     assert.equal(existsSync(join(root, scratch)), false);
-    for (const pid of pids) assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+    await assertGone(pids);
     assert.equal(readFileSync(pdf, 'utf8'), 'previous PDF');
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

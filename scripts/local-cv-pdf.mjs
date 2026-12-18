@@ -21,34 +21,48 @@ function command(file, args, options = {}) {
   if (result.error || result.status !== 0) throw new Error(result.error?.message || result.stderr || `Command failed (${result.status})`);
   return result;
 }
-async function build(args, options, state) {
-  await new Promise((resolveBuild, reject) => {
-    // Own process group so an interrupt also reaches descendants; no pipes are inherited by them.
-    const child = spawn(process.execPath, args, { ...options, detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
+const PORTFOLIO_URL = 'https://ginolencina-dev.netlify.app/';
+const PORTFOLIO_LABEL = new URL(PORTFOLIO_URL).hostname;
+const PORTFOLIO_LINK_SELECTOR = `a[href="${PORTFOLIO_URL}"]`;
+const BUILD_TIMEOUT_MS = 150000;
+const PDFINFO_TIMEOUT_MS = 30000;
+function killTree(child) {
+  if (!child.pid) return;
+  try { process.kill(-child.pid, 'SIGKILL'); } catch { try { child.kill('SIGKILL'); } catch {} }
+}
+// Nonblocking so signals are handled while the child runs. Own process group so an interrupt also reaches descendants.
+function runChild(file, args, options, state, timeoutMs) {
+  return new Promise((done, fail) => {
+    const child = spawn(file, args, { ...options, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '', stderr = '', timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; killTree(child); }, timeoutMs);
+    const release = () => { clearTimeout(timer); if (state.child === child) state.child = null; };
     state.child = child;
-    state.abort = () => reject(new Error(`Interrupted by ${state.signal}`));
-    let stderr = '';
+    state.abort = () => { clearTimeout(timer); fail(new Error(`Interrupted by ${state.signal}`)); };
+    child.stdout.on('data', chunk => { stdout += chunk; });
     child.stderr.on('data', chunk => { stderr += chunk; });
-    const timer = setTimeout(() => { state.timedOut = true; killBuild(child); }, 150000);
-    child.on('error', reject);
-    child.on('exit', code => {
-      clearTimeout(timer);
-      state.child = null;
-      if (state.timedOut) reject(new Error('Build timed out'));
-      else if (code !== 0) reject(new Error(stderr || `Command failed (${code})`));
-      else resolveBuild();
-    });
+    // A failed spawn can emit 'error' without 'exit'; release the timer immediately.
+    child.on('error', error => { release(); fail(error); });
+    child.on('close', (code, signal) => { release(); done({ code, signal, stdout, stderr, timedOut }); });
   });
 }
-function killBuild(child) {
-  try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
+async function build(args, options, state) {
+  const result = await runChild(process.execPath, args, options, state, BUILD_TIMEOUT_MS);
+  if (result.timedOut) throw new Error('Build timed out');
+  if (result.code !== 0) throw new Error(result.stderr || `Command failed (${result.code})`);
 }
-const publicUrl = 'https://ginolencina-dev.netlify.app/';
-function verifyPublicLink(pdf) {
-  const result = spawnSync('pdfinfo', ['-url', pdf], { encoding: 'utf8', timeout: 30000 });
-  if (result.error?.code === 'ENOENT') throw new Error('pdfinfo (Poppler) is required to verify the PDF link; install poppler-utils');
-  if (result.error || result.status !== 0) throw new Error(`pdfinfo could not read the generated PDF: ${result.error?.message || result.stderr.trim()}`);
-  if (!result.stdout.split('\n').some(line => line.trim().split(/\s+/).pop() === publicUrl)) throw new Error('Public portfolio link missing from generated PDF');
+async function verifyPublicLink(pdf, state) {
+  let result;
+  try { result = await runChild('pdfinfo', ['-url', pdf], {}, state, PDFINFO_TIMEOUT_MS); }
+  catch (error) {
+    if (error.code === 'ENOENT') throw new Error('pdfinfo (Poppler) is required to verify the PDF link; install poppler-utils');
+    // Compatibility: keep the legacy spawnSync-style wording of the previous diagnostics.
+    throw state.signal ? error : new Error(`pdfinfo could not read the generated PDF: ${error.message.replace(/^spawn /, 'spawnSync ')}`);
+  }
+  if (result.signal === 'SIGINT' || result.signal === 'SIGTERM') throw new Error(`Interrupted by ${result.signal}`);
+  if (result.timedOut) throw new Error('pdfinfo could not read the generated PDF: spawnSync pdfinfo ETIMEDOUT');
+  if (result.code !== 0) throw new Error(`pdfinfo could not read the generated PDF: ${result.stderr.trim()}`);
+  if (!result.stdout.split('\n').some(line => line.trim().split(/\s+/).pop() === PORTFOLIO_URL)) throw new Error('Public portfolio link missing from generated PDF');
 }
 async function render(slug) {
   if (!/^[a-z0-9]{6}$/.test(slug || '')) throw new Error('Expected a six-character draft slug');
@@ -69,8 +83,15 @@ async function render(slug) {
   let browser;
   const state = {};
   const interrupt = signal => {
+    if (state.signal) {
+      // Repeated signal: stop waiting for a stuck child or browser and exit now, cleaning only our own scratch.
+      if (state.child) killTree(state.child);
+      try { rmSync(scratch, { recursive: true, force: true }); } catch {}
+      console.error(`cv:local: Forced exit after repeated ${signal}`);
+      process.exit(signal === 'SIGINT' ? 130 : 143);
+    }
     state.signal = signal;
-    if (state.child) killBuild(state.child);
+    if (state.child) killTree(state.child);
     state.abort?.();
     browser?.close().catch(() => {});
   };
@@ -96,7 +117,7 @@ async function render(slug) {
       symlinkSync(join(root, 'node_modules', name), join(modules, name));
     }
     const component = join(scratch, 'src/components/CvDocument.astro');
-    const html = readFileSync(component, 'utf8').replace('<ul class="cv-contact">', '<ul class="cv-contact"><li><a href="https://ginolencina-dev.netlify.app/">ginolencina-dev.netlify.app</a></li>');
+    const html = readFileSync(component, 'utf8').replace('<ul class="cv-contact">', `<ul class="cv-contact"><li><a href="${PORTFOLIO_URL}">${PORTFOLIO_LABEL}</a></li>`);
     writeFileSync(component, html);
     const env = { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'production', ASTRO_TELEMETRY_DISABLED: '1' };
     await build([join(root, 'node_modules/astro/bin/astro.mjs'), 'build'], { cwd: scratch, env }, state);
@@ -121,16 +142,19 @@ async function render(slug) {
     const response = await page.goto(`${origin}/para/${slug}/cv/index.html`, { waitUntil: 'networkidle' });
     if (!response?.ok()) throw new Error('Could not load local CV');
     await page.evaluate(() => document.fonts.ready);
-    if (!await page.locator('a[href="https://ginolencina-dev.netlify.app/"]').count()) throw new Error('Public portfolio link missing from CV');
+    if (!await page.locator(PORTFOLIO_LINK_SELECTOR).count()) throw new Error('Public portfolio link missing from CV');
     checkInterrupted();
     const staged = join(scratch, 'result.pdf');
     await page.pdf({ path: staged, format: 'A4', printBackground: true });
     checkInterrupted();
+    // Close here, not only in finally: Chromium must exit before the staged PDF is verified and copied;
+    // clearing `browser` keeps finally from closing it a second time.
     const closing = browser;
     browser = undefined;
     await closing.close();
     checkInterrupted();
-    verifyPublicLink(staged);
+    await verifyPublicLink(staged, state);
+    checkInterrupted();
     // Copy via a uniquely named file in the destination, then atomically replace the PDF.
     const target = join(dir, `${slug}.pdf`);
     const staging = mkdtempSync(join(dir, '.render-'));
