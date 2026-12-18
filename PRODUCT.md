@@ -25,6 +25,7 @@ Desarrollador Full Stack con foco en Java, Spring Boot y React. El portfolio mue
 - Permitir el acceso al código y a los casos de estudio cuando estén disponibles.
 - Ofrecer contacto por correo y enlaces a perfiles profesionales.
 - Ofrecer un CV en PDF generado desde los mismos datos del portfolio.
+- Ofrecer, por propuesta de trabajo, una página privada sin enlaces públicos (`/para/<slug>`) con un mensaje propio y un CV reordenado, sin agregar datos nuevos.
 - Mantener el contenido profesional verificable y procurar su coherencia con el CV y LinkedIn.
 - Presentar información importante como texto HTML legible por personas y herramientas automáticas, sin depender de que un ATS visite o interprete el sitio. No se garantiza compatibilidad con todos los ATS.
 

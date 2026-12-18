@@ -16,9 +16,10 @@ interface Props {
   title: string;
   description?: string;
   structuredData?: Record<string, unknown>[];
+  noindex?: boolean;
 }
 
-const { title, description, structuredData = [] } = Astro.props;
+const { title, description, structuredData = [], noindex = false } = Astro.props;
 
 const siteUrl = Astro.site ?? new URL("https://ginolencina-dev.netlify.app");
 const portraitImage = await getImage({ src: portrait, width: 460, format: "jpg" });
@@ -52,6 +53,7 @@ const jsonLd = [person, ...structuredData];
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.ico" />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="generator" content={Astro.generator} />
     <ClientRouter />
     <title>{title}</title>

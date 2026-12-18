@@ -3,10 +3,16 @@ import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
 import { TAGS } from "@/data/projects";
 
-const projects = await getCollection("projects", ({ data }) => !data.draft);
-projects.sort((a, b) => a.data.order - b.data.order);
-const lead = projects.find((project) => project.id === "dental-clinic");
-const others = projects.filter((project) => project.id !== "dental-clinic");
+interface Props {
+  ids?: readonly string[];
+}
+
+const { ids } = Astro.props;
+const all = await getCollection("projects", ({ data }) => !data.draft);
+const selected = ids?.flatMap((id) => all.filter((project) => project.id === id));
+const projects = selected ?? all.slice().sort((a, b) => a.data.order - b.data.order);
+const lead = selected ? undefined : projects.find((project) => project.id === "dental-clinic");
+const others = selected ? projects : projects.filter((project) => project.id !== "dental-clinic");
 const images = import.meta.glob<{ default: ImageMetadata }>("/src/assets/projects/*.{jpeg,jpg,png,gif,webp}");
 const projectImage = (image: string) => {
   const path = `/src/assets/projects/${image}`;
@@ -36,8 +42,8 @@ const projectImage = (image: string) => {
 )}
 
 {others.length > 0 && (
-  <section class="other-projects" aria-label="Otros proyectos">
-    <h3>Otros proyectos</h3>
+  <section class="other-projects" aria-label={selected ? "Proyectos seleccionados" : "Otros proyectos"}>
+    {!selected && <h3>Otros proyectos</h3>}
     <div class="project-grid">
       {others.map(({ id, data }) => (
         <article class="project-card">

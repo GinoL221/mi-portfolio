@@ -53,7 +53,7 @@ function selectProjects(projects: readonly CvProjectInput[], projectIds?: readon
     .sort((left, right) => left.order - right.order);
 }
 
-function orderSkills(categories: readonly SkillCategory[], order?: readonly string[]): SkillCategory[] {
+export function orderSkills(categories: readonly SkillCategory[], order?: readonly string[]): SkillCategory[] {
   if (!order || order.length === 0) return categories.slice();
   const byName = new Map(categories.map((category) => [category.name, category]));
   const listed = order.flatMap((name) => {

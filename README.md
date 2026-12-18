@@ -53,6 +53,46 @@ El PDF descargable se genera desde los mismos datos del portfolio. Para regenera
 npm run cv:pdf
 ```
 
+Este comando regenera el PDF principal y el de cada propuesta (`public/para/<slug>/cv-gino-lencina.pdf`), genera todo en una carpeta temporal antes de reemplazar los archivos y borra las carpetas `public/para/<slug>/` sin propuesta. `public/_headers` pide a Netlify `X-Robots-Tag: noindex, nofollow` para `/para/*`. El test de contenido falla si algún PDF quedó desactualizado.
+
+## Propuestas
+
+Cada propuesta de trabajo tiene una página privada en `/para/<slug>` y su propio CV a medida. No hay enlaces desde el sitio público, las páginas llevan `noindex` y no figuran en el sitemap.
+
+```bash
+npm run propuesta -- "Empresa" "Puesto"
+```
+
+El comando crea `src/content/proposals/<slug>.md` con un slug aleatorio de 6 caracteres e imprime la URL. Después:
+
+1. Reemplaza el mensaje de ejemplo (el cuerpo del archivo) por tu mensaje para ese puesto.
+2. Ordena `projects` (ids de `src/content/projects`) y, si quieres, agrega `skills` con los nombres de categoría en el orden deseado. Un id inexistente rompe el build con un mensaje claro.
+3. Corre `npm run cv:pdf` y confirma los PDFs generados.
+
+`src/content/proposals/ejemplo.md` es una propuesta ficticia que usan los tests.
+
+## Propuestas privadas
+
+Las propuestas reales no viven en este repo público: están en el repo privado `GinoL221/portfolio-propuestas` (`proposals/<slug>.md` y `para/<slug>/cv-gino-lencina.pdf(.json)`). Aquí solo queda la propuesta ficticia `ejemplo`; `.gitignore` excluye todo lo demás.
+
+Configuración:
+
+1. Clona el repo privado junto a este: `/home/gino/Desarrollo/portfolio-propuestas` (o define `PROPOSALS_SOURCE` con otra ruta local).
+2. Crea un token fine-grained de GitHub de solo lectura: resource owner `GinoL221`, acceso únicamente a `GinoL221/portfolio-propuestas` y permiso **Contents: Read-only**. Define una fecha de expiración: cuando el token expire, los deploys fallan hasta que lo rotes (crea uno nuevo y actualízalo en Netlify).
+3. En Netlify, define `PROPOSALS_REPO_TOKEN` con ese token, marcada como variable secreta y con alcance solo para builds. `netlify.toml` ejecuta `npm run propuestas:sync && npm run build`: el build clona el repo privado, copia las propuestas y borra el clon temporal. El token nunca se imprime.
+
+`npm run propuestas:sync` copia las propuestas de la fuente local (`PROPOSALS_SOURCE`, o `../portfolio-propuestas`, o un clon con `PROPOSALS_REPO_TOKEN` y opcionalmente `PROPOSALS_REPO_URL`) y elimina las propuestas sincronizadas antes. Sin fuente ni token avisa y sigue con solo `ejemplo` (local, CI y forks), pero un build de Netlify (`NETLIFY=true` o `CONTEXT` definido) falla sin `PROPOSALS_REPO_TOKEN` para no publicar el sitio sin las propuestas. Si hay propuestas locales que no están en la fuente y cambiaron desde la última sincronización (registro en `.proposals-synced.json`), la sincronización aborta sin tocar nada: muévelas al repo privado. Solo se copia `para/<slug>/` si existe `proposals/<slug>.md`.
+
+Flujo de trabajo:
+
+1. `npm run propuesta -- "Empresa" "Puesto"` crea el archivo en `<fuente>/proposals/`.
+2. Edita el mensaje, `projects` y `skills`.
+3. `npm run cv:pdf` sincroniza, genera los PDFs y copia los de cada propuesta a `<fuente>/para/<slug>/`.
+4. Haz commit y push en el repo privado.
+5. Vuelve a desplegar en Netlify.
+
+Los agentes (OpenCode, Claude Code, Codex, Pi) pueden asistir en los pasos 1 y 2 a partir de un aviso laboral pegado usando [`skills/tailored-proposal/SKILL.md`](skills/tailored-proposal/SKILL.md): el borrador queda marcado con `REEMPLAZAR` para que lo revises antes de generar el PDF, sin scrapear LinkedIn ni inventar datos.
+
 ## 📫 Contacto
 
 - 📧 Email: **<ginolencina@gmail.com>**  

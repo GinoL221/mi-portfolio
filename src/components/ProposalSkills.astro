@@ -1,0 +1,24 @@
+---
+import type { SkillCategory } from "@/data/skills";
+
+interface Props {
+  categories: readonly SkillCategory[];
+}
+
+const { categories } = Astro.props;
+---
+
+<div class="skills-grid">
+  {categories.map((group) => <article class="skill-card"><h4>{group.name}</h4><ul>{group.skills.map((skill) => <li>{skill.name}</li>)}</ul></article>)}
+</div>
+
+<style>
+  .skills-grid{display:grid;gap:20px}
+  @media(min-width:761px){.skills-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.skill-card{grid-column:span 2}.skill-card:nth-last-child(-n+2){grid-column:span 3}}
+  .skill-card{padding:24px;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59}
+  .skill-card:nth-child(3n + 2){background:var(--peach)}.skill-card:nth-child(3n){background:#f1effc}
+  .skill-card h4{font-family:var(--display);font-weight:800;letter-spacing:-.02em;font-size:20px}
+  .skill-card ul{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:20px 0 0}
+  .skill-card li{padding:6px 10px;border-radius:9px;background:#ffffffb3;font-size:14px;font-weight:700}
+  @media(max-width:760px){.skills-grid{grid-template-columns:minmax(0,1fr)}}
+</style>

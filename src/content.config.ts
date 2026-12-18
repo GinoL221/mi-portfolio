@@ -30,4 +30,15 @@ const projects = defineCollection({
   }),
 });
 
-export const collections = { projects };
+const proposals = defineCollection({
+  loader: glob({ pattern: "**/*.md", base: "./src/content/proposals" }),
+  schema: z.object({
+    company: z.string().min(1),
+    role: z.string().min(1),
+    projects: z.array(z.string()),
+    skills: z.array(z.string()).optional(),
+    date: z.coerce.date(),
+  }),
+});
+
+export const collections = { projects, proposals };

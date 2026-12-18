@@ -1,0 +1,61 @@
+---
+import { render } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import SectionContainer from "@/components/SectionContainer.astro";
+import Projects from "@/components/Projects.astro";
+import ProposalSkills from "@/components/ProposalSkills.astro";
+import { PROFILE } from "@/data/profile";
+import { SITE_EMAIL } from "@/data/site";
+import { SKILLS } from "@/data/skills";
+import { orderSkills } from "@/lib/cv";
+import { loadProposals } from "@/lib/proposal-entries";
+
+export async function getStaticPaths() {
+  const proposals = await loadProposals();
+  return proposals.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { company, role, projects, skills } = entry.data;
+const { Content } = await render(entry);
+const categories = orderSkills(SKILLS, skills);
+---
+
+<Layout title={`${PROFILE.name} | ${role}`} description={`Propuesta de ${PROFILE.name} para el puesto de ${role}.`} noindex>
+  <main class="home-main">
+    <section class="intro proposal-intro" aria-labelledby="proposal-title">
+      <h1 id="proposal-title">Hola, equipo de <span class="name">{company}</span></h1>
+      <p class="role">{role}</p>
+      <div class="proposal-message"><Content /></div>
+      <div class="actions">
+        <a class="btn primary" href={`/para/${entry.id}/cv-gino-lencina.pdf`} download>Descargar CV para este puesto</a>
+        <a class="btn soft" href={`mailto:${SITE_EMAIL}`}>Contactar</a>
+      </div>
+    </section>
+    <SectionContainer id="proyectos" class="projects-section proposal-section">
+      <h2>Lo que más se relaciona con el puesto</h2>
+      <Projects ids={projects} />
+    </SectionContainer>
+    <SectionContainer id="stack" class="proposal-section">
+      <h2>{skills && skills.length > 0 ? "Stack: primero lo que pide el puesto" : "Stack"}</h2>
+      <ProposalSkills categories={categories} />
+    </SectionContainer>
+    <SectionContainer id="contacto" class="proposal-section contact-section">
+      <div class="contact-card"><h2>Contacto</h2><div class="contact-links"><a class="contact-button" href={`mailto:${SITE_EMAIL}`}>{SITE_EMAIL}</a><a href={PROFILE.github.href}>{PROFILE.github.label}</a><a href={PROFILE.linkedin.href}>{PROFILE.linkedin.label}</a></div></div>
+    </SectionContainer>
+  </main>
+</Layout>
+
+<style>
+  .proposal-message{max-width:60ch;margin:28px auto 0;color:var(--ink-2);line-height:1.7;font-size:18px}
+  .proposal-message :global(p+p){margin-top:16px}
+  .proposal-section{padding-top:72px;padding-bottom:24px}
+  .proposal-section h2{font-family:var(--display);font-weight:800;font-size:34px;letter-spacing:-.02em;margin-bottom:32px}
+  .contact-card{padding:40px;border-radius:18px;background:var(--ink);color:white;box-shadow:0 18px 36px -24px #18181b59}
+  .contact-card h2{margin-bottom:20px;font-size:44px;color:white}
+  .contact-links{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+  .contact-links a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-underline-offset:4px}
+  .contact-button{padding:12px 18px;border-radius:12px;background:white;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+  .contact-card a:focus-visible{outline-color:var(--mint)}
+  @media(max-width:760px){.proposal-section{padding-top:56px}.contact-card{padding:24px}}
+</style>

@@ -1,14 +1,38 @@
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, statSync, writeFileSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { createServer } from "node:net";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import { hashCvMain } from "./cv-text.mjs";
+import { runWithProposals } from "./proposals-source.mjs";
 
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= resolve(".astro/playwright-browsers");
 
-const route = process.argv[2] ?? "/cv";
-const output = process.argv[3] ?? "public/cv-gino-lencina.pdf";
+function proposalSlugs() {
+  return existsSync("src/content/proposals")
+    ? readdirSync("src/content/proposals").filter((file) => file.endsWith(".md")).map((file) => file.replace(/\.md$/, ""))
+    : [];
+}
+
+function defaultTargets() {
+  const proposals = proposalSlugs();
+  return [
+    { route: "/cv", output: "public/cv-gino-lencina.pdf" },
+    ...proposals.map((slug) => ({ route: `/para/${slug}/cv`, output: `public/para/${slug}/cv-gino-lencina.pdf` })),
+  ];
+}
+
+function pruneOrphanProposalDirs() {
+  const slugs = new Set(proposalSlugs());
+  if (!existsSync("public/para")) return;
+  for (const entry of readdirSync("public/para", { withFileTypes: true })) {
+    if (entry.isDirectory() && !slugs.has(entry.name)) {
+      rmSync(join("public/para", entry.name), { recursive: true, force: true });
+      console.log(`Removed orphan public/para/${entry.name}`);
+    }
+  }
+}
 
 function distHtml(pathname) {
   const clean = pathname.split("?")[0].replace(/\/$/, "") || "/";
@@ -90,39 +114,71 @@ function stop(child) {
   child.kill("SIGTERM");
 }
 
-const htmlPath = distHtml(route);
-if (sourceIsNewerThan(htmlPath)) await runBuild();
-if (!existsSync(htmlPath)) throw new Error(`Missing ${htmlPath} after build`);
+async function generate() {
+  const targets = process.argv[2]
+    ? [{ route: process.argv[2], output: process.argv[3] ?? "public/cv-gino-lencina.pdf" }]
+    : defaultTargets();
+  if (targets.some((target) => sourceIsNewerThan(distHtml(target.route)))) await runBuild();
+  for (const target of targets) {
+    if (!existsSync(distHtml(target.route))) throw new Error(`Missing ${distHtml(target.route)} after build`);
+  }
 
-const port = await freePort();
-const origin = `http://127.0.0.1:${port}`;
-const preview = spawn(process.execPath, [
-  resolve("node_modules/astro/bin/astro.mjs"),
-  "preview",
-  "--host",
-  "127.0.0.1",
-  "--port",
-  String(port),
-  "--ignore-lock",
-], { stdio: ["ignore", "pipe", "pipe"] });
+  const port = await freePort();
+  const origin = `http://127.0.0.1:${port}`;
+  const preview = spawn(process.execPath, [
+    resolve("node_modules/astro/bin/astro.mjs"),
+    "preview",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    String(port),
+    "--ignore-lock",
+  ], { stdio: ["ignore", "pipe", "pipe"] });
 
-let browser;
+  const staging = mkdtempSync(join(tmpdir(), "cv-pdf-"));
+  const staged = [];
+  let browser;
+  try {
+    await waitFor(`${origin}${targets[0].route}`, preview);
+    browser = await chromium.launch();
+    for (const { route, output } of targets) {
+      const page = await browser.newPage();
+      await page.goto(`${origin}${route}`, { waitUntil: "networkidle" });
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+      });
+      const stagedPdf = join(staging, `${staged.length}.pdf`);
+      await page.pdf({ path: stagedPdf, format: "A4", printBackground: true });
+      await page.close();
+      const manifest = {
+        source: route,
+        textSha256: hashCvMain(readFileSync(distHtml(route), "utf8")),
+      };
+      writeFileSync(`${stagedPdf}.json`, `${JSON.stringify(manifest, null, 2)}\n`);
+      staged.push({ route, output, stagedPdf });
+    }
+    if (!process.argv[2]) pruneOrphanProposalDirs();
+    for (const { route, output, stagedPdf } of staged) {
+      mkdirSync(dirname(output), { recursive: true });
+      copyFileSync(stagedPdf, output);
+      copyFileSync(`${stagedPdf}.json`, `${output}.json`);
+      console.log(`Wrote ${output} from ${route}`);
+    }
+  } finally {
+    await browser?.close();
+    stop(preview);
+    rmSync(staging, { recursive: true, force: true });
+  }
+}
+
 try {
-  await waitFor(`${origin}${route}`, preview);
-  browser = await chromium.launch();
-  const page = await browser.newPage();
-  await page.goto(`${origin}${route}`, { waitUntil: "networkidle" });
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
-  await page.pdf({ path: output, format: "A4", printBackground: true });
-  const manifest = {
-    source: route,
-    textSha256: hashCvMain(readFileSync(htmlPath, "utf8")),
-  };
-  writeFileSync(`${output}.json`, `${JSON.stringify(manifest, null, 2)}\n`);
-  console.log(`Wrote ${output} from ${route}`);
-} finally {
-  await browser?.close();
-  stop(preview);
+  if (process.argv[2]) {
+    await generate();
+  } else {
+    const { source, copied } = await runWithProposals({ root: process.cwd(), env: { ...process.env, PROPOSALS_TARGET_ROOT: "" }, generate });
+    for (const slug of copied) console.log(`Copied para/${slug} to ${source}`);
+  }
+} catch (error) {
+  console.error(`cv:pdf: ${error.message}`);
+  process.exit(1);
 }
