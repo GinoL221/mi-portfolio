@@ -119,6 +119,26 @@ test("hero introduces Gino with role, availability, location and direct actions"
   await expect(hero).not.toContainText("Dental Clinic");
 });
 
+test("mobile sections and tilted cards keep room on both sides", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [320, 390, 399, 400, 430, 760]) {
+    await page.setViewportSize({ width, height: 844 });
+    const gutter = width < 400 ? 20 : 24;
+    for (const region of [".site-header", ".home-main", ".site-footer"]) {
+      await expect(page.locator(region)).toHaveCSS("padding-inline", `${gutter}px`);
+    }
+    await expect(page.locator("#inicio .fan")).toHaveCSS("gap", "12px");
+    for (const card of await page.locator("#inicio .fan > .card").all()) {
+      const box = (await card.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(gutter);
+      expect(box.x + box.width).toBeLessThanOrEqual(width - gutter);
+    }
+    const stack = page.locator("#inicio .card").filter({ has: page.locator(".stack") });
+    expect(await stack.evaluate(el => el.scrollHeight <= el.clientHeight)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+});
+
 test("card fan shows four cards inside the viewport", async ({ page }) => {
   const cards = page.locator("#inicio .fan > .card");
   await expect(cards).toHaveCount(4);
