@@ -66,7 +66,7 @@ npm run cv:local -- draft "Empresa" "Puesto"
 npm run cv:local -- render abc123
 ```
 
-El borrador y el PDF quedan en `.local-cv/`, ignorado por Git y fuera del sitio. El PDF enlaza al portfolio público; no envíes enlaces `/para/`. La compilación temporal usa solo fuentes locales y se elimina al terminar. El flujo online anterior sigue disponible por separado; `npm run cv:pdf` y `propuestas:sync` no forman parte del flujo local.
+El borrador y el PDF quedan en `.local-cv/`, ignorado por Git y fuera del sitio. La carpeta usa permisos `700` y los archivos generados `600`; se rechazan enlaces simbólicos para la carpeta y el borrador, y también borradores que no sean archivos regulares o tengan enlaces duros (para no cambiar permisos de archivos ajenos). El PDF enlaza al portfolio público; antes de reemplazar el PDF anterior se verifica con `pdfinfo -url` (paquete Poppler, p. ej. `poppler-utils`) que el PDF final contenga ese enlace clicable; si falta el enlace o `pdfinfo`, la generación falla y conserva el PDF anterior. No envíes enlaces `/para/`. La compilación temporal usa solo fuentes locales y se elimina al terminar o interrumpir con Ctrl+C. El flujo online anterior sigue disponible por separado; `npm run cv:pdf` y `propuestas:sync` no forman parte del flujo local.
 
 ## Propuestas
 
