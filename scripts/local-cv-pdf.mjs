@@ -49,18 +49,19 @@ function runChild(file, args, options, state, timeoutMs) {
 async function build(args, options, state) {
   const result = await runChild(process.execPath, args, options, state, BUILD_TIMEOUT_MS);
   if (result.timedOut) throw new Error('Build timed out');
-  if (result.code !== 0) throw new Error(result.stderr || `Command failed (${result.code ?? result.signal})`);
+  if (result.code !== 0) throw new Error(result.stderr || `Command failed (${result.code})`);
 }
 async function verifyPublicLink(pdf, state) {
   let result;
   try { result = await runChild('pdfinfo', ['-url', pdf], {}, state, PDFINFO_TIMEOUT_MS); }
   catch (error) {
     if (error.code === 'ENOENT') throw new Error('pdfinfo (Poppler) is required to verify the PDF link; install poppler-utils');
-    throw state.signal ? error : new Error(`pdfinfo could not read the generated PDF: ${error.message}`);
+    // Compatibility: keep the legacy spawnSync-style wording of the previous diagnostics.
+    throw state.signal ? error : new Error(`pdfinfo could not read the generated PDF: ${error.message.replace(/^spawn /, 'spawnSync ')}`);
   }
   if (result.signal === 'SIGINT' || result.signal === 'SIGTERM') throw new Error(`Interrupted by ${result.signal}`);
-  if (result.timedOut) throw new Error('pdfinfo could not read the generated PDF: timed out');
-  if (result.code !== 0) throw new Error(`pdfinfo could not read the generated PDF: ${result.stderr.trim() || `exit ${result.code ?? result.signal}`}`);
+  if (result.timedOut) throw new Error('pdfinfo could not read the generated PDF: spawnSync pdfinfo ETIMEDOUT');
+  if (result.code !== 0) throw new Error(`pdfinfo could not read the generated PDF: ${result.stderr.trim()}`);
   if (!result.stdout.split('\n').some(line => line.trim().split(/\s+/).pop() === PORTFOLIO_URL)) throw new Error('Public portfolio link missing from generated PDF');
 }
 async function render(slug) {

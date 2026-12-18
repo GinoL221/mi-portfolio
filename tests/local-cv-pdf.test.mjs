@@ -249,14 +249,16 @@ test('pdfinfo spawn failure without exit is reported promptly and keeps the prev
   try {
     assert.equal(stub.result.status, 1, stub.result.stderr);
     assert.equal(stub.result.stdout, '');
-    assert.equal(stub.result.stderr, 'cv:local: pdfinfo could not read the generated PDF: spawn pdfinfo EACCES\n');
+    assert.equal(stub.result.stderr, 'cv:local: pdfinfo could not read the generated PDF: spawnSync pdfinfo EACCES\n');
     assert.ok(Date.now() - started < 15000, 'pending timer must not keep the process alive');
     intact(stub);
   } finally { rmSync(stub.root, { recursive: true, force: true }); }
 });
 
 for (const [name, options, message] of [
-  ['pdfinfo timeout', { pdfinfo: pdfinfoScript(hang), patch: ['const PDFINFO_TIMEOUT_MS = 30000', 'const PDFINFO_TIMEOUT_MS = 300'] }, 'pdfinfo could not read the generated PDF: timed out'],
+  ['pdfinfo timeout', { pdfinfo: pdfinfoScript(hang), patch: ['const PDFINFO_TIMEOUT_MS = 30000', 'const PDFINFO_TIMEOUT_MS = 300'] }, 'pdfinfo could not read the generated PDF: spawnSync pdfinfo ETIMEDOUT'],
+  ['silent pdfinfo failure', { pdfinfo: pdfinfoScript('process.exit(2);') }, 'pdfinfo could not read the generated PDF: '],
+  ['build terminated by SIGTERM', { astro: "process.kill(process.pid, 'SIGTERM'); setInterval(() => {}, 1000);" }, 'Command failed (null)'],
   ['build timeout', { astro: hang, patch: ['const BUILD_TIMEOUT_MS = 150000', 'const BUILD_TIMEOUT_MS = 300'] }, 'Build timed out'],
   ['pdfinfo killed by SIGTERM', { pdfinfo: pdfinfoScript("process.kill(process.pid, 'SIGTERM'); setInterval(() => {}, 1000);") }, 'Interrupted by SIGTERM'],
 ]) {
