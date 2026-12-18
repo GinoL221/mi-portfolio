@@ -55,6 +55,19 @@ npm run cv:pdf
 
 Este comando regenera el PDF principal y el de cada propuesta (`public/para/<slug>/cv-gino-lencina.pdf`), genera todo en una carpeta temporal antes de reemplazar los archivos y borra las carpetas `public/para/<slug>/` sin propuesta. `public/_headers` pide a Netlify `X-Robots-Tag: noindex, nofollow` para `/para/*`. El test de contenido falla si algún PDF quedó desactualizado.
 
+## CV personalizado local
+
+Para una postulación sin publicar ni sincronizar archivos:
+
+```bash
+npm run cv:local -- draft "Empresa" "Puesto"
+# Edita el archivo creado y ordena projects y skills. Quita REEMPLAZAR al aprobarlo.
+# Sustituye abc123 por el nombre del archivo sin .md.
+npm run cv:local -- render abc123
+```
+
+El borrador y el PDF quedan en `.local-cv/`, ignorado por Git y fuera del sitio. El PDF enlaza al portfolio público; no envíes enlaces `/para/`. La compilación temporal usa solo fuentes locales y se elimina al terminar. El flujo online anterior sigue disponible por separado; `npm run cv:pdf` y `propuestas:sync` no forman parte del flujo local.
+
 ## Propuestas
 
 Cada propuesta de trabajo tiene una página privada en `/para/<slug>` y su propio CV a medida. No hay enlaces desde el sitio público, las páginas llevan `noindex` y no figuran en el sitemap.
@@ -91,7 +104,7 @@ Flujo de trabajo:
 4. Haz commit y push en el repo privado.
 5. Vuelve a desplegar en Netlify.
 
-Los agentes (OpenCode, Claude Code, Codex, Pi) pueden asistir en los pasos 1 y 2 a partir de un aviso laboral pegado usando [`skills/tailored-proposal/SKILL.md`](skills/tailored-proposal/SKILL.md): el borrador queda marcado con `REEMPLAZAR` para que lo revises antes de generar el PDF, sin scrapear LinkedIn ni inventar datos.
+Para preparar solo un PDF a partir de un aviso laboral pegado, usa [`skills/tailored-proposal/SKILL.md`](skills/tailored-proposal/SKILL.md) y el [flujo local](#cv-personalizado-local), no estos pasos de publicación. El borrador queda marcado con `REEMPLAZAR` para que lo revises antes de generar el PDF, sin scrapear LinkedIn ni inventar datos.
 
 ## 📫 Contacto
 

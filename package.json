@@ -7,6 +7,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "cv:pdf": "node scripts/cv-pdf.mjs",
+    "cv:local": "node scripts/local-cv-pdf.mjs",
     "propuesta": "node scripts/propuesta.mjs",
     "propuestas:sync": "node scripts/propuestas-sync.mjs",
     "astro": "astro",
