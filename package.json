@@ -6,6 +6,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "cv:pdf": "node scripts/cv-pdf.mjs /cv public/cv-gino-lencina.pdf",
     "astro": "astro",
     "check": "astro check",
     "test:content": "node --test tests/portfolio-content.test.mjs",

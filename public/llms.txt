@@ -3,6 +3,7 @@
 > Desarrollador Full Stack con foco en Java, Spring Boot y React. Vive en San Miguel, Buenos Aires (Argentina) y está disponible para trabajar.
 
 Portfolio: https://ginolencina-dev.netlify.app/
+CV (PDF): https://ginolencina-dev.netlify.app/cv-gino-lencina.pdf
 
 ## Perfil
 
