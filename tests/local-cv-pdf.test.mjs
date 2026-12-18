@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, linkSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -82,7 +82,7 @@ test('local directory and draft are private even with permissive existing direct
 });
 
 // Replace only the fixture's own symlinks (never writing through them) with tiny stubs.
-function stubbedRender(mode) {
+function stubbedRender(mode, env = {}) {
   const root = fixture();
   const { slug, path } = draft(root);
   writeFileSync(path, readFileSync(path, 'utf8').replace(/REEMPLAZAR[^\n]*/, 'Mensaje aprobado.'));
@@ -116,7 +116,7 @@ export const chromium = { launch: async options => {
 } };
 `);
   const result = spawnSync(process.execPath, ['scripts/local-cv-pdf.mjs', 'render', slug], {
-    cwd: root, encoding: 'utf8', timeout: 30000, env: { PATH: process.env.PATH, HOME: root, TMPDIR: root, STUB_MODE: mode },
+    cwd: root, encoding: 'utf8', timeout: 30000, env: { PATH: process.env.PATH, HOME: root, TMPDIR: root, STUB_MODE: mode, ...env },
   });
   return { root, slug, pdf, result };
 }
@@ -137,6 +137,54 @@ for (const [name, mode, message] of [
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 }
+
+for (const [name, replace] of [
+  ['hardlinked', (root, path) => { const outside = join(root, 'outside.md'); writeFileSync(outside, 'outside bytes', { mode: 0o644 }); chmodSync(outside, 0o644); unlinkSync(path); linkSync(outside, path); return outside; }],
+  ['FIFO', (_root, path) => { unlinkSync(path); assert.equal(spawnSync('mkfifo', [path]).status, 0); return path; }],
+]) {
+  test(`${name} draft is refused without changing its mode or bytes`, () => {
+    const root = fixture();
+    try {
+      const { slug, path } = draft(root);
+      const outside = replace(root, path);
+      const before = { mode: statSync(outside).mode & 0o777, bytes: name === 'FIFO' ? null : readFileSync(outside, 'utf8') };
+      const result = spawnSync(process.execPath, ['scripts/local-cv-pdf.mjs', 'render', slug], { cwd: root, encoding: 'utf8', timeout: 20000, env: { PATH: process.env.PATH, HOME: root, TMPDIR: root } });
+      assert.equal(result.status, 1, result.stderr);
+      assert.equal(result.stdout, '');
+      assert.equal(result.stderr, 'cv:local: Draft must be a regular file with a single link\n');
+      assert.equal(statSync(outside).mode & 0o777, before.mode);
+      if (before.bytes !== null) assert.equal(readFileSync(outside, 'utf8'), before.bytes);
+      assert.deepEqual(readdirSync(root).filter(n => n.startsWith('local-cv-build-')), []);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+}
+
+test('print-only hidden portfolio link is rejected from the final PDF and keeps the previous one', () => {
+  const root = fixture();
+  try {
+    const { slug, path } = draft(root);
+    writeFileSync(path, readFileSync(path, 'utf8').replace(/REEMPLAZAR[^\n]*/, 'Mensaje aprobado.'));
+    const pdf = join(root, '.local-cv', `${slug}.pdf`);
+    writeFileSync(pdf, 'previous PDF');
+    const component = join(root, 'src/components/CvDocument.astro');
+    writeFileSync(component, readFileSync(component, 'utf8') + '\n<style is:global>@media print { .cv-contact { display: none !important; } }</style>\n');
+    const result = run(root, 'render', slug);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /cv:local: Public portfolio link missing from generated PDF/);
+    assert.equal(readFileSync(pdf, 'utf8'), 'previous PDF');
+    assert.deepEqual(readdirSync(join(root, '.local-cv')).sort(), [`${slug}.md`, `${slug}.pdf`]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('missing pdfinfo gives an actionable diagnostic and keeps the previous PDF', () => {
+  const { root, pdf, result } = stubbedRender('ok', { PATH: '' });
+  try {
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stderr, 'cv:local: pdfinfo (Poppler) is required to verify the PDF link; install poppler-utils\n');
+    assert.equal(readFileSync(pdf, 'utf8'), 'previous PDF');
+    assert.deepEqual(readdirSync(root).filter(n => n.startsWith('local-cv-build-')), []);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
 
 test('SIGINT stops an in-progress build and removes its scratch without replacing PDF', async () => {
   const root = fixture();

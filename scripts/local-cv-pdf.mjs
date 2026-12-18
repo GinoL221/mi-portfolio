@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, closeSync, constants, cpSync, fchmodSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync, renameSync } from 'node:fs';
+import { chmodSync, closeSync, constants, cpSync, fchmodSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync, renameSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -43,13 +43,26 @@ async function build(args, options, state) {
 function killBuild(child) {
   try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
 }
+const publicUrl = 'https://ginolencina-dev.netlify.app/';
+function verifyPublicLink(pdf) {
+  const result = spawnSync('pdfinfo', ['-url', pdf], { encoding: 'utf8', timeout: 30000 });
+  if (result.error?.code === 'ENOENT') throw new Error('pdfinfo (Poppler) is required to verify the PDF link; install poppler-utils');
+  if (result.error || result.status !== 0) throw new Error(`pdfinfo could not read the generated PDF: ${result.error?.message || result.stderr.trim()}`);
+  if (!result.stdout.split('\n').some(line => line.trim().split(/\s+/).pop() === publicUrl)) throw new Error('Public portfolio link missing from generated PDF');
+}
 async function render(slug) {
   if (!/^[a-z0-9]{6}$/.test(slug || '')) throw new Error('Expected a six-character draft slug');
   const draft = join(dir, `${slug}.md`);
   if (lstatSync(draft).isSymbolicLink()) throw new Error('Draft must not be a symlink');
-  const fd = openSync(draft, constants.O_RDONLY | constants.O_NOFOLLOW);
+  // O_NONBLOCK keeps a FIFO from hanging the open; only a lone regular file may be chmod-ed.
+  const fd = openSync(draft, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   let raw;
-  try { fchmodSync(fd, 0o600); raw = readFileSync(fd, 'utf8'); }
+  try {
+    const info = fstatSync(fd);
+    if (!info.isFile() || info.nlink !== 1) throw new Error('Draft must be a regular file with a single link');
+    fchmodSync(fd, 0o600);
+    raw = readFileSync(fd, 'utf8');
+  }
   finally { closeSync(fd); }
   if (raw.includes('REEMPLAZAR')) throw new Error('Remove REEMPLAZAR and approve the draft before rendering');
   const scratch = mkdtempSync(join(tmpdir(), 'local-cv-build-'));
@@ -117,6 +130,7 @@ async function render(slug) {
     browser = undefined;
     await closing.close();
     checkInterrupted();
+    verifyPublicLink(staged);
     // Copy via a uniquely named file in the destination, then atomically replace the PDF.
     const target = join(dir, `${slug}.pdf`);
     const staging = mkdtempSync(join(dir, '.render-'));
