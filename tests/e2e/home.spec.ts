@@ -163,7 +163,7 @@ test("projects lead with Dental Clinic and keep the other projects as articles",
   await expect(featured.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://dental-clinic.ginolencina.com.ar");
   const others = projects.locator("article");
   await expect(others).toHaveCount(3);
-  await expect(others.nth(2).getByRole("heading", { level: 4 })).toContainText("Movies App");
+  await expect(others.nth(2).getByRole("heading", { level: 4 })).toContainText("CineRadar");
   for (const article of await others.all()) {
     await expect(article.locator("footer").getByRole("link", { name: "Código" })).toHaveAttribute("href", /github\.com/);
   }
@@ -182,7 +182,11 @@ test("Clara comes right after Dental Clinic, followed by Mundo-3D, each with its
   await expect(mundo.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/mundo-3d");
   await expect(mundo.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://mundo-3d.pages.dev");
   await expect(mundo.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/Mundo-3D");
-  await expect(others.filter({ hasText: "Movies App" }).getByRole("link", { name: "Ver caso de estudio" })).toHaveCount(0);
+  const cineradar = others.nth(2);
+  await expect(cineradar.getByRole("heading", { level: 4 })).toContainText("CineRadar");
+  await expect(cineradar.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/cineradar");
+  await expect(cineradar.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://peliradar.netlify.app/");
+  await expect(cineradar.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/Buscador_Peliculas");
   if (testInfo.project.name === "desktop") {
     const rows = await others.evaluateAll((cards) => new Set(cards.map((card) => Math.round(card.getBoundingClientRect().top))).size);
     expect(rows).toBe(2);
@@ -210,6 +214,8 @@ test("formación merges education and certifications", async ({ page }) => {
   const formacion = page.locator("#formacion");
   await expect(formacion.getByRole("heading", { level: 2, name: "Formación" })).toBeVisible();
   await expect(formacion).toContainText("Licenciatura en Sistemas");
+  await expect(formacion).toContainText("Professional Developer");
+  await expect(formacion.getByRole("link", { name: "Ver certificado (PDF)" })).toHaveAttribute("href", "/professional-developer.pdf");
   await expect(formacion.getByRole("heading", { name: "Certificaciones" })).toBeVisible();
   await expect(formacion.getByRole("heading", { name: "IA", exact: true })).toBeVisible();
 });

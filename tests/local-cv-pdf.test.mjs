@@ -380,7 +380,7 @@ test('personalized PDF and rejected draft leave caller cache and site untouched'
 test('four projects render as two A4 pages with every project, education, links and order intact', () => {
   const root = fixture();
   try {
-    const ids = ['dental-clinic', 'clara', 'mundo-3d', 'movies-app'];
+    const ids = ['dental-clinic', 'clara', 'mundo-3d', 'cineradar'];
     const { slug, path } = draft(root);
     const front = id => {
       const text = readFileSync(join(root, 'src/content/projects', `${id}.md`), 'utf8');

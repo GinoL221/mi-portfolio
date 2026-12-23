@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const PAGES = ["/", "/projects/dental-clinic", "/projects/clara", "/projects/mundo-3d", "/cv", "/para/ejemplo", "/para/ejemplo/cv", "/pagina-que-no-existe"];
+const PAGES = ["/", "/projects/dental-clinic", "/projects/clara", "/projects/mundo-3d", "/projects/cineradar", "/cv", "/para/ejemplo", "/para/ejemplo/cv", "/pagina-que-no-existe"];
 
 for (const path of PAGES) {
   test(`${path} passes color contrast checks`, async ({ page }) => {
