@@ -33,7 +33,7 @@ import { SITE_EMAIL } from "@/data/site";
     </SectionContainer>
     <SectionContainer id="formacion" class="detail-section">
       <h2>Formación</h2>
-      <div class="education-list">{EDUCATION.map((entry) => <article><time>{entry.period}</time><div><h3>{entry.degree}</h3><p>{entry.institution}</p>{entry.note && <p>{entry.note}</p>}</div></article>)}</div>
+      <div class="education-list">{EDUCATION.map((entry) => <article><time>{entry.period}</time><div><h3>{entry.degree}</h3><p>{entry.institution}</p>{entry.note && <p>{entry.note}</p>}{entry.certificateUrl && <a class="underline" href={entry.certificateUrl}>Ver certificado (PDF)</a>}</div></article>)}</div>
       <div class="cert-grid">{[{ name: "Certificaciones", items: CORE_CERTIFICATIONS }, { name: "IA", items: AI_CERTIFICATIONS }].map((group) => <section><h3>{group.name}</h3><ul>{group.items.map((item) => <li><strong>{item.name}</strong><span>{item.institution}{item.date && <> · <time>{item.date}</time></>}</span></li>)}</ul></section>)}</div>
     </SectionContainer>
     <SectionContainer id="sobre-mi" class="detail-section">

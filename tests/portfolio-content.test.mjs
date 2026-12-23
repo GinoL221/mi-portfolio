@@ -29,6 +29,22 @@ test("projects appear right after the introduction and every section is present"
   assert.deepEqual(ids, ["inicio", "proyectos", "experiencia", "formacion", "sobre-mi", "contacto"]);
 });
 
+test("Digital House lists the completed course within Certified Tech Developer", () => {
+  const course = articles.find((article) => article.includes("Professional Developer"));
+  assert.ok(course);
+  assert.match(course, /2025 – 2026/);
+  assert.match(course, /Digital House · Certified Tech Developer/);
+  assert.match(course, /Finalizado · 202 horas/);
+  assert.doesNotMatch(course, /Sin completar/);
+});
+
+test("the Professional Developer certificate is accessible as a PDF", () => {
+  const course = articles.find((article) => article.includes("Professional Developer"));
+  assert.ok(course?.includes('href="/professional-developer.pdf"'));
+  assert.match(course, /Ver certificado \(PDF\)/);
+  assert.equal(readFileSync("dist/professional-developer.pdf").subarray(0, 5).toString(), "%PDF-");
+});
+
 test("the featured project links to the Dental Clinic case study", () => {
   assert.ok(featured);
   assert.match(featured, /Dental Clinic/);
