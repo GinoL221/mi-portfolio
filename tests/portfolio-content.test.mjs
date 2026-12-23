@@ -11,6 +11,7 @@ const home = readFileSync("dist/index.html", "utf8");
 const caseStudy = readFileSync("dist/projects/dental-clinic/index.html", "utf8");
 const mundoCaseStudy = readFileSync("dist/projects/mundo-3d/index.html", "utf8");
 const claraCaseStudy = readFileSync("dist/projects/clara/index.html", "utf8");
+const cineRadarCaseStudy = readFileSync("dist/projects/cineradar/index.html", "utf8");
 const missing = readFileSync("dist/404.html", "utf8");
 const featured = home.match(/<aside\b[^>]*aria-label="Proyecto destacado"[\s\S]*?<\/aside>/)?.[0];
 const articles = [...home.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)].map(([article]) => article);
@@ -29,6 +30,22 @@ test("projects appear right after the introduction and every section is present"
   assert.deepEqual(ids, ["inicio", "proyectos", "experiencia", "formacion", "sobre-mi", "contacto"]);
 });
 
+test("Digital House lists the completed course within Certified Tech Developer", () => {
+  const course = articles.find((article) => article.includes("Professional Developer"));
+  assert.ok(course);
+  assert.match(course, /2025 – 2026/);
+  assert.match(course, /Digital House · Certified Tech Developer/);
+  assert.match(course, /Finalizado · 202 horas/);
+  assert.doesNotMatch(course, /Sin completar/);
+});
+
+test("the Professional Developer certificate is accessible as a PDF", () => {
+  const course = articles.find((article) => article.includes("Professional Developer"));
+  assert.ok(course?.includes('href="/professional-developer.pdf"'));
+  assert.match(course, /Ver certificado \(PDF\)/);
+  assert.equal(readFileSync("dist/professional-developer.pdf").subarray(0, 5).toString(), "%PDF-");
+});
+
 test("the featured project links to the Dental Clinic case study", () => {
   assert.ok(featured);
   assert.match(featured, /Dental Clinic/);
@@ -39,7 +56,7 @@ test("the featured project links to the Dental Clinic case study", () => {
 test("practice projects stay secondary to the case study", () => {
   const secondary = home.split('aria-label="Otros proyectos"')[1];
   assert.ok(secondary);
-  assert.match(secondary, /Movies App/);
+  assert.match(secondary, /CineRadar/);
   assert.doesNotMatch(secondary, /Dental Clinic/);
 });
 
@@ -78,15 +95,37 @@ test("the featured project links to both its live demo and GitHub repository", (
   assert.match(featured, /href="https:\/\/github\.com\/GinoL221\/Dental-Clinic"/);
 });
 
-test("projects with distinct website links retain them", () => {
-  assert.ok(articles.some((article) => /Sitio web/i.test(article)));
+test("secondary projects with distinct live links show Demo en vivo", () => {
+  const secondary = home.split('aria-label="Otros proyectos"')[1]?.split("</section>")[0];
+  assert.ok(secondary);
+  const cards = [...secondary.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)].map(([article]) => article);
+  assert.equal(cards.length, 3);
+  for (const card of cards) {
+    assert.match(card, /Demo en vivo/);
+  }
 });
 
-test("the portfolio keeps Movies App and omits Spotify Clone and Mercado Liebre", () => {
-  assert.doesNotMatch(home, /Spotify Clone|Spotify-clon|Mercado Liebre|Mercado_Liebre/i);
-  const movies = articles.find((item) => item.includes("Movies App"));
-  assert.ok(movies);
-  assert.match(movies, /href="https:\/\/github\.com\/GinoL221\/Buscador_Peliculas"/);
+test("the portfolio replaces Movies App with CineRadar and omits Spotify Clone and Mercado Liebre", () => {
+  assert.doesNotMatch(home, /Movies App|Spotify Clone|Spotify-clon|Mercado Liebre|Mercado_Liebre/i);
+  const cineradar = articles.find((item) => item.includes("CineRadar"));
+  assert.ok(cineradar);
+  assert.match(cineradar, /href="\/projects\/cineradar"[^>]*>Ver caso de estudio/);
+  assert.match(cineradar, /href="https:\/\/peliradar\.netlify\.app\/"[^>]*>Demo en vivo/);
+  assert.match(cineradar, /href="https:\/\/github\.com\/GinoL221\/Buscador_Peliculas"[^>]*>Código/);
+});
+
+test("the CineRadar case study explains TMDB, quick view, watch providers, local collection and uses neutral Spanish", () => {
+  assert.match(cineRadarCaseStudy, /TMDB/);
+  assert.match(cineRadarCaseStudy, /vista rápida/i);
+  assert.match(cineRadarCaseStudy, /watch\/providers/);
+  assert.match(cineRadarCaseStudy, /disponibilidad por país/i);
+  assert.match(cineRadarCaseStudy, /localStorage/);
+  assert.match(cineRadarCaseStudy, /33/);
+  assert.match(cineRadarCaseStudy, /Limitaciones/);
+  assert.match(cineRadarCaseStudy, /<figcaption[^>]*>Comparar una película sin perder el scroll ni los filtros del catálogo\.<\/figcaption>/);
+  assert.match(cineRadarCaseStudy, /<figcaption[^>]*>Ficha completa con reparto, recomendaciones y disponibilidad por país\.<\/figcaption>/);
+  assert.match(cineRadarCaseStudy, /<figcaption[^>]*>Colección local con reglas claras, listas personalizadas y respaldo en JSON\.<\/figcaption>/);
+  assert.doesNotMatch(home + cineRadarCaseStudy, /\b(tenés|podés|hacés|mirá|entrás|probás|querés|pegás|subís)\b/i);
 });
 
 test("Mundo-3D appears in secondary projects with case study, live demo and repo links", () => {
@@ -176,7 +215,7 @@ test("/cv renders profile, experience, education, certifications and case studie
   for (const item of [...CORE_CERTIFICATIONS, ...AI_CERTIFICATIONS]) {
     assert.match(main, new RegExp(escapeRegExp(item.name)));
   }
-  for (const title of ["Dental Clinic", "Clara", "Mundo-3D"]) {
+  for (const title of ["Dental Clinic", "Clara", "Mundo-3D", "CineRadar"]) {
     assert.match(main, new RegExp(title));
   }
   assert.doesNotMatch(main, /TuHospedaje|Movies App|Spotify Clone|Mercado Liebre/);
@@ -230,7 +269,8 @@ test("the CV PDF text stream starts with the name before Sobre mí", () => {
   assert.equal(words.split("Gino Lencina").length - 1, 2, "the name appears in the heading and the page-2 running head");
   assert.ok(words.indexOf("Gino Lencina") < words.indexOf("Sobre mí"));
   const lastName = words.lastIndexOf("Gino Lencina");
-  assert.ok(lastName > words.indexOf("Mundo-3D"), "the running head comes after the Proyectos content, at the start of page 2");
+  assert.ok(lastName > words.indexOf("Mundo-3D"), "the running head comes after the Proyectos content on page 1");
+  assert.ok(lastName < words.indexOf("CineRadar"), "the running head opens page 2 before CineRadar");
   assert.ok(lastName < words.indexOf("Formación"), "the running head comes before the page-2 sections");
   assert.equal(words.split("ginolencina@gmail.com").length - 1, 2, "the email appears in the contact list and the page-2 running head");
 });
@@ -344,9 +384,10 @@ test("S5 each case lead names the problem and qualifies demo, group work and aut
   assert.match(textOf(featured), /Java\s+Spring Boot\s+SvelteKit\s+MySQL\s+JWT/, "tags stay");
   assert.match(cards.find((card) => card.includes("Clara")), /Ayuda a decidir si un mensaje o aviso es una estafa antes de actuar/);
   assert.match(cards.find((card) => card.includes("Mundo-3D")), /Permite comprar piezas impresas en 3D/);
-  const movies = cards.find((card) => card.includes("Movies App"));
-  assert.match(movies, /Ayuda a encontrar qué película ver/);
-  assert.doesNotMatch(movies, /personalizadas|altamente/);
+  const cineradar = cards.find((card) => card.includes("CineRadar"));
+  assert.ok(cineradar);
+  assert.match(cineradar, /Ayuda a elegir qué película ver/);
+  assert.doesNotMatch(cineradar, /Movies App|personalizadas|altamente/);
 });
 
 test("S6 both CV PDFs are two readable A4 pages with the new positioning, narrative and skills", () => {
@@ -401,10 +442,10 @@ test("S7 llms.txt matches the public profile, skills and the four public project
   assert.ok(llms.includes(ROLE));
   assert.ok(llms.includes(SUMMARY));
   assert.doesNotMatch(llms, /\/para\b|Full Stack con foco|Spotify|Mercado Liebre|TuHospedaje|en producción/i);
-  const projects = [...llms.matchAll(/^- \[([^\]]+)\]/gm)].map(([, name]) => name).filter((name) => /Dental Clinic|Clara|Mundo-3D|Movies App|Spotify|Liebre|TuHospedaje/.test(name));
+  const projects = [...llms.matchAll(/^- \[([^\]]+)\]/gm)].map(([, name]) => name).filter((name) => /Dental Clinic|Clara|Mundo-3D|CineRadar|Movies App|Spotify|Liebre|TuHospedaje/.test(name));
   assert.equal(projects.length, 4);
-  for (const name of ["Dental Clinic", "Clara", "Mundo-3D", "Movies App"]) assert.ok(projects.some((entry) => entry.startsWith(name)), name);
-  for (const url of ["https://dental-clinic.ginolencina.com.ar", "https://github.com/GinoL221/Dental-Clinic", "https://d1azp2zk5c2nay.cloudfront.net", "https://mundo-3d.pages.dev", "https://github.com/GinoL221/Buscador_Peliculas"]) assert.ok(llms.includes(url), url);
+  for (const name of ["Dental Clinic", "Clara", "Mundo-3D", "CineRadar"]) assert.ok(projects.some((entry) => entry.startsWith(name)), name);
+  for (const url of ["https://dental-clinic.ginolencina.com.ar", "https://github.com/GinoL221/Dental-Clinic", "https://d1azp2zk5c2nay.cloudfront.net", "https://mundo-3d.pages.dev", "https://ginolencina-dev.netlify.app/projects/cineradar", "https://peliradar.netlify.app/", "https://github.com/GinoL221/Buscador_Peliculas"]) assert.ok(llms.includes(url), url);
   for (const skill of NEW_SKILLS) assert.ok(llms.includes(skill), `${skill} listed`);
   assert.ok(llms.includes("Enero 2024"));
   assert.ok(llms.includes("ginolencina@gmail.com"));
@@ -440,6 +481,7 @@ test("the example proposal page greets the company and shows message, role, proj
   const dental = main.indexOf('href="/projects/dental-clinic"');
   assert.ok(clara > -1 && dental > clara, "selected projects follow the frontmatter order");
   assert.equal(main.includes("/projects/mundo-3d"), false, "unselected projects are absent");
+  assert.equal(main.includes("CineRadar"), false);
   assert.equal(main.includes("Movies App"), false);
   const stack = main.match(/<section\b[^>]*id="stack"[\s\S]*?<\/section>/)?.[0];
   assert.ok(stack);
@@ -520,7 +562,7 @@ test("npm run propuesta creates a proposal file with a base36 slug and today's d
     assert.match(raw, /^company: "Acme SA"$/m);
     assert.match(raw, /^role: "Backend Dev"$/m);
     assert.match(raw, new RegExp(`^date: ${today}$`, "m"));
-    assert.match(raw, /^projects:\n {2}- dental-clinic\n {2}- clara\n {2}- mundo-3d\n/m);
+    assert.match(raw, /^projects:\n {2}- dental-clinic\n {2}- clara\n {2}- mundo-3d\n {2}- cineradar\n/m);
     assert.doesNotMatch(raw, /movies-app|tuhospedaje/);
   } finally {
     rmSync(dir, { recursive: true, force: true });

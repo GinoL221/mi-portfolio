@@ -22,10 +22,12 @@ test("the CV page lists the profile and case studies without indexing", async ({
   await expect(main).toContainText("Empecé a programar con Python y Java");
   await expect(main).not.toContainText("Freelance");
   await expect(main).toContainText("Licenciatura en Sistemas");
+  await expect(main).toContainText("Professional Developer");
   await expect(main).toContainText("Certified Tech Developer");
   await expect(main).toContainText("Dental Clinic");
   await expect(main).toContainText("Clara");
   await expect(main).toContainText("Mundo-3D");
+  await expect(main).toContainText("CineRadar");
   await expect(page.locator("header.site-header, footer.site-footer")).toHaveCount(0);
 });
 

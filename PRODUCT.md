@@ -32,7 +32,7 @@ Desarrollador de software orientado a producto: le interesa entender problemas y
 ## Evidencia disponible
 
 - Proyectos en `src/content/projects/`.
-- Casos de estudio de Dental Clinic, Clara y Mundo-3D en `src/content/projects/dental-clinic.md`, `src/content/projects/clara.md` y `src/content/projects/mundo-3d.md`, con páginas de detalle generadas por `src/pages/projects/[slug].astro`.
+- Casos de estudio de Dental Clinic, Clara, Mundo-3D y CineRadar en `src/content/projects/dental-clinic.md`, `src/content/projects/clara.md`, `src/content/projects/mundo-3d.md` y `src/content/projects/cineradar.md`, con páginas de detalle generadas por `src/pages/projects/[slug].astro`.
 - Proyectos propios y de formación en `src/data/experience.ts`.
 - Las demos son públicas (p. ej. en un VPS propio), con datos ficticios; las cifras de pruebas y evaluaciones se presentan como mediciones propias, no como auditorías.
 

@@ -3,6 +3,7 @@ export interface Education {
   institution: string;
   period: string;
   note?: string;
+  certificateUrl?: string;
 }
 
 export const EDUCATION: Education[] = [
@@ -13,9 +14,10 @@ export const EDUCATION: Education[] = [
     note: "Sin completar",
   },
   {
-    degree: "Certified Tech Developer",
-    institution: "Digital House + Globant + Mercado Libre",
-    period: "Desde 2025",
-    note: "Sin completar",
+    degree: "Professional Developer",
+    institution: "Digital House · Certified Tech Developer",
+    period: "2025 – 2026",
+    note: "Finalizado · 202 horas",
+    certificateUrl: "/professional-developer.pdf",
   },
 ];
