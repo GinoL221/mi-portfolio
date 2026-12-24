@@ -10,8 +10,9 @@ const { cv } = Astro.props;
 const { profile } = cv;
 const location = `${profile.location.locality}, ${profile.location.region}, ${profile.location.countryName}`;
 const tagName = (key: string) => TAGS[key as keyof typeof TAGS]?.name ?? key;
-// Four projects overflow page 1, so the last one opens page 2 and Formación follows it there.
-const flowEducation = cv.projects.length > 3;
+// Page 1 fits three projects: the fourth opens page 2 and Formación follows the rest there.
+const FIRST_PAGE_PROJECTS = 3;
+const flowEducation = cv.projects.length > FIRST_PAGE_PROJECTS;
 const visibleUrl = (href: string) => href.replace(/^https?:\/\/(?:www\.)?/, "").replace(/\/$/, "");
 ---
 
@@ -57,8 +58,8 @@ const visibleUrl = (href: string) => href.replace(/^https?:\/\/(?:www\.)?/, "").
 
     <section>
       <h2>Proyectos</h2>
-      {cv.projects.map((project, index) => <article class:list={["cv-project", { "cv-next": flowEducation && index === cv.projects.length - 1 }]}>
-        {flowEducation && index === cv.projects.length - 1 && <p class="cv-runhead"><span>{profile.name}</span><span>{profile.email}</span></p>}
+      {cv.projects.map((project, index) => <article class:list={["cv-project", { "cv-next": flowEducation && index === FIRST_PAGE_PROJECTS }]}>
+        {flowEducation && index === FIRST_PAGE_PROJECTS && <p class="cv-runhead"><span>{profile.name}</span><span>{profile.email}</span></p>}
         <h3>{project.title}</h3>
         {project.tagline && <p>{project.tagline}</p>}
         {project.tags.length > 0 && <p class="cv-tags">{project.tags.map((tag) => tagName(tag)).join(" · ")}</p>}
@@ -80,7 +81,7 @@ const visibleUrl = (href: string) => href.replace(/^https?:\/\/(?:www\.)?/, "").
 
     <section>
       <h2>Certificaciones</h2>
-      <div class="cv-certs">
+      <div class:list={["cv-certs", { "cv-certs-compact": cv.projects.length > FIRST_PAGE_PROJECTS + 1 }]}>
         {cv.certifications.map((group) => <section class="cv-entry">
           {group.name !== "Certificaciones" && <h3>{group.name}</h3>}
           <ul>
@@ -315,6 +316,7 @@ const visibleUrl = (href: string) => href.replace(/^https?:\/\/(?:www\.)?/, "").
       page-break-before: always;
       padding-top: 18px;
     }
+    .cv-certs-compact li { padding: 2px 0; }
     .cv-project .cv-runhead { margin-left: calc(-1 * var(--band) - 17px); }
     .cv-runhead {
       height: 0;

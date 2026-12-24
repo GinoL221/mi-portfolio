@@ -95,14 +95,36 @@ test("the featured project links to both its live demo and GitHub repository", (
   assert.match(featured, /href="https:\/\/github\.com\/GinoL221\/Dental-Clinic"/);
 });
 
-test("secondary projects with distinct live links show Demo en vivo", () => {
+test("secondary projects show Demo en vivo only when a distinct demo exists", () => {
   const secondary = home.split('aria-label="Otros proyectos"')[1]?.split("</section>")[0];
   assert.ok(secondary);
   const cards = [...secondary.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)].map(([article]) => article);
-  assert.equal(cards.length, 3);
-  for (const card of cards) {
+  assert.equal(cards.length, 4);
+  for (const card of cards.slice(0, 3)) {
     assert.match(card, /Demo en vivo/);
   }
+  const tuHospedaje = cards[3];
+  assert.match(tuHospedaje, /TuHospedaje/);
+  assert.doesNotMatch(tuHospedaje, /Demo en vivo/);
+  assert.match(tuHospedaje, /href="\/projects\/tuhospedaje"[^>]*>Ver caso de estudio/);
+  assert.match(tuHospedaje, /href="https:\/\/github\.com\/GinoL221\/TuHospedaje"[^>]*>Código/);
+});
+
+test("the TuHospedaje case study explains concurrency, the missing public demo, the gallery and uses neutral Spanish", () => {
+  const page = readFileSync("dist/projects/tuhospedaje/index.html", "utf8");
+  assert.match(page, /FOR UPDATE/);
+  assert.match(page, /Limitaciones/);
+  assert.match(page, /No tiene una demo pública/);
+  for (const caption of [
+    "Resultados por ciudad, con precio por noche y opiniones.",
+    "Calendario de dos meses para elegir la estadía.",
+    "Historial del huésped, con la opción de cancelar una reserva futura.",
+    "Panel de escritorio para administrar el catálogo y las reservas.",
+  ]) {
+    assert.match(page, new RegExp(`<figcaption[^>]*>${escapeRegExp(caption)}</figcaption>`));
+  }
+  assert.doesNotMatch(page, />Demo en vivo</);
+  assert.doesNotMatch(home + page, /\b(tenés|podés|hacés|mirá|entrás|probás|querés|pegás|subís)\b/i);
 });
 
 test("the portfolio replaces Movies App with CineRadar and omits Spotify Clone and Mercado Liebre", () => {
@@ -215,10 +237,10 @@ test("/cv renders profile, experience, education, certifications and case studie
   for (const item of [...CORE_CERTIFICATIONS, ...AI_CERTIFICATIONS]) {
     assert.match(main, new RegExp(escapeRegExp(item.name)));
   }
-  for (const title of ["Dental Clinic", "Clara", "Mundo-3D", "CineRadar"]) {
+  for (const title of ["Dental Clinic", "Clara", "Mundo-3D", "CineRadar", "TuHospedaje"]) {
     assert.match(main, new RegExp(title));
   }
-  assert.doesNotMatch(main, /TuHospedaje|Movies App|Spotify Clone|Mercado Liebre/);
+  assert.doesNotMatch(main, /Movies App|Spotify Clone|Mercado Liebre/);
   assert.doesNotMatch(main, /tel:|\+54\b/);
   assert.doesNotMatch(main, /\b(tenés|podés|hacés|mirá|entrás|probás)\b/i);
 });
@@ -436,16 +458,19 @@ test("S7 the docs describe the positioning, the real gutters and unlisted (not p
   assert.match(readme, /npm run cv:local/);
 });
 
-test("S7 llms.txt matches the public profile, skills and the four public projects without /para/", () => {
+test("S7 llms.txt matches the public profile, skills and the five public projects without /para/", () => {
   const llms = readFileSync("public/llms.txt", "utf8");
   assert.match(llms, /^# Gino Lencina/);
   assert.ok(llms.includes(ROLE));
   assert.ok(llms.includes(SUMMARY));
-  assert.doesNotMatch(llms, /\/para\b|Full Stack con foco|Spotify|Mercado Liebre|TuHospedaje|en producción/i);
+  assert.doesNotMatch(llms, /\/para\b|Full Stack con foco|Spotify|Mercado Liebre|en producción/i);
   const projects = [...llms.matchAll(/^- \[([^\]]+)\]/gm)].map(([, name]) => name).filter((name) => /Dental Clinic|Clara|Mundo-3D|CineRadar|Movies App|Spotify|Liebre|TuHospedaje/.test(name));
-  assert.equal(projects.length, 4);
-  for (const name of ["Dental Clinic", "Clara", "Mundo-3D", "CineRadar"]) assert.ok(projects.some((entry) => entry.startsWith(name)), name);
-  for (const url of ["https://dental-clinic.ginolencina.com.ar", "https://github.com/GinoL221/Dental-Clinic", "https://d1azp2zk5c2nay.cloudfront.net", "https://mundo-3d.pages.dev", "https://ginolencina-dev.netlify.app/projects/cineradar", "https://peliradar.netlify.app/", "https://github.com/GinoL221/Buscador_Peliculas"]) assert.ok(llms.includes(url), url);
+  assert.equal(projects.length, 5);
+  for (const name of ["Dental Clinic", "Clara", "Mundo-3D", "CineRadar", "TuHospedaje"]) assert.ok(projects.some((entry) => entry.startsWith(name)), name);
+  for (const url of ["https://dental-clinic.ginolencina.com.ar", "https://github.com/GinoL221/Dental-Clinic", "https://d1azp2zk5c2nay.cloudfront.net", "https://mundo-3d.pages.dev", "https://ginolencina-dev.netlify.app/projects/cineradar", "https://peliradar.netlify.app/", "https://github.com/GinoL221/Buscador_Peliculas", "https://ginolencina-dev.netlify.app/projects/tuhospedaje", "https://github.com/GinoL221/TuHospedaje"]) assert.ok(llms.includes(url), url);
+  const tuHospedaje = llms.split("\n").find((line) => line.startsWith("- [TuHospedaje"));
+  assert.match(tuHospedaje, /local con Docker/);
+  assert.doesNotMatch(tuHospedaje, /Demo: https/);
   for (const skill of NEW_SKILLS) assert.ok(llms.includes(skill), `${skill} listed`);
   assert.ok(llms.includes("Enero 2024"));
   assert.ok(llms.includes("ginolencina@gmail.com"));
@@ -562,8 +587,8 @@ test("npm run propuesta creates a proposal file with a base36 slug and today's d
     assert.match(raw, /^company: "Acme SA"$/m);
     assert.match(raw, /^role: "Backend Dev"$/m);
     assert.match(raw, new RegExp(`^date: ${today}$`, "m"));
-    assert.match(raw, /^projects:\n {2}- dental-clinic\n {2}- clara\n {2}- mundo-3d\n {2}- cineradar\n/m);
-    assert.doesNotMatch(raw, /movies-app|tuhospedaje/);
+    assert.match(raw, /^projects:\n {2}- dental-clinic\n {2}- clara\n {2}- mundo-3d\n {2}- cineradar\n {2}- tuhospedaje\n/m);
+    assert.doesNotMatch(raw, /movies-app/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -58,6 +58,21 @@ test("CineRadar case study links its demo, code and captioned gallery", async ({
   }
 });
 
+test("TuHospedaje case study links its code and captioned gallery without a live demo", async ({ page }) => {
+  await page.goto("/projects/tuhospedaje");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("TuHospedaje");
+  await expect(page.getByRole("link", { name: "Demo en vivo" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/TuHospedaje");
+  await expect(page.locator(".case-study-content h2").first()).toBeVisible();
+  const gallery = page.getByRole("region", { name: "Capturas" });
+  const figures = gallery.locator("figure");
+  await expect(figures).toHaveCount(4);
+  for (const figure of await figures.all()) {
+    await expect(figure.locator("img")).toBeVisible();
+    expect((await figure.locator("img").getAttribute("alt"))?.length).toBeGreaterThan(20);
+  }
+});
+
 test("404 provides a heading and return home", async ({ page }) => {
   await page.goto("/missing-page");
   await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();

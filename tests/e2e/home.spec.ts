@@ -162,12 +162,12 @@ test("projects lead with Dental Clinic and keep the other projects as articles",
   await expect(featured.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/dental-clinic");
   await expect(featured.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://dental-clinic.ginolencina.com.ar");
   const others = projects.locator("article");
-  await expect(others).toHaveCount(3);
+  await expect(others).toHaveCount(4);
   await expect(others.nth(2).getByRole("heading", { level: 4 })).toContainText("CineRadar");
+  await expect(others.nth(3).getByRole("heading", { level: 4 })).toContainText("TuHospedaje");
   for (const article of await others.all()) {
     await expect(article.locator("footer").getByRole("link", { name: "Código" })).toHaveAttribute("href", /github\.com/);
   }
-  await expect(projects).not.toContainText("TuHospedaje");
 });
 
 test("Clara comes right after Dental Clinic, followed by Mundo-3D, each with its own case study", async ({ page }, testInfo) => {
@@ -187,6 +187,11 @@ test("Clara comes right after Dental Clinic, followed by Mundo-3D, each with its
   await expect(cineradar.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/cineradar");
   await expect(cineradar.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://peliradar.netlify.app/");
   await expect(cineradar.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/Buscador_Peliculas");
+  const tuHospedaje = others.nth(3);
+  await expect(tuHospedaje.getByRole("heading", { level: 4 })).toContainText("TuHospedaje");
+  await expect(tuHospedaje.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/tuhospedaje");
+  await expect(tuHospedaje.getByRole("link", { name: "Demo en vivo" })).toHaveCount(0);
+  await expect(tuHospedaje.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/TuHospedaje");
   if (testInfo.project.name === "desktop") {
     const rows = await others.evaluateAll((cards) => new Set(cards.map((card) => Math.round(card.getBoundingClientRect().top))).size);
     expect(rows).toBe(2);

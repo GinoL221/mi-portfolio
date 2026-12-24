@@ -28,6 +28,7 @@ test("the CV page lists the profile and case studies without indexing", async ({
   await expect(main).toContainText("Clara");
   await expect(main).toContainText("Mundo-3D");
   await expect(main).toContainText("CineRadar");
+  await expect(main).toContainText("TuHospedaje");
   await expect(page.locator("header.site-header, footer.site-footer")).toHaveCount(0);
 });
 

@@ -42,6 +42,7 @@ Ejecutá `npm run test:e2e` para compilar el sitio y verificar navegación, pale
 - 🛡️ **[Clara](https://github.com/GinoL221/clara-aws-hackathon)** — Asistente accesible para detectar mensajes de estafa, hecho para la Hackathon AWS desde Cero (Svelte 5, TypeScript, AWS Lambda, Bedrock, Polly).
 - 🖨️ **[Mundo-3D](https://github.com/GinoL221/Mundo-3D)** — Tienda de piezas impresas en 3D con demo interactiva en sesiones aisladas (Astro, TypeScript, Node.js, Express, JWT).
 - 🎬 **[CineRadar](https://github.com/GinoL221/Buscador_Peliculas)** — Aplicación web para descubrir, evaluar y organizar películas con datos reales de TMDB, vista rápida, disponibilidad por país y colección local (React, JavaScript, Vite, Playwright).
+- 🏨 **[TuHospedaje](https://github.com/GinoL221/TuHospedaje)** — Búsqueda y reserva de alojamientos turísticos, con panel de administración y demo local con Docker (Java, Spring Boot, React, MariaDB, JWT, Playwright).
 
 ## CV
 
