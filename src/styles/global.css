@@ -85,6 +85,13 @@ h1 .name::after{content:"";position:absolute;left:-.04em;right:-.04em;bottom:.02
 
 
 @media (prefers-reduced-motion:reduce){.card,.btn,.menu-button,.site-menu{transition:none}.fan:hover .card,.fan:focus-within .card{transform:translateX(var(--x)) rotate(var(--r))}}
+@media (min-width:761px) and (max-width:1039px){
+  .fan{height:284px}
+  .card{left:calc(50% - 82px);width:164px;height:230px;padding:14px}
+  .card:nth-child(1){--x:-264px;--sx:-274px}.card:nth-child(2){--x:-88px;--sx:-92px}
+  .card:nth-child(3){--x:88px;--sx:92px}.card:nth-child(4){--x:264px;--sx:274px}
+  .card h3{font-size:19px}.card p{font-size:12.5px}.stack span{font-size:12.5px;padding:4px 8px}
+}
 @media (max-width:760px){
   :root{--mobile-gutter:20px}
   @media (min-width:400px){:root{--mobile-gutter:24px}}

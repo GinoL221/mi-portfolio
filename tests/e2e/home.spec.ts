@@ -142,6 +142,25 @@ test("mobile sections and tilted cards keep room on both sides", async ({ page }
   }
 });
 
+test("card fan fits tablet widths, also while it is spread", async ({ page }) => {
+  const fan = page.locator("#inicio .fan");
+  for (const width of [761, 768, 900, 1024, 1039, 1040]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const spread of [false, true]) {
+      if (spread) await fan.locator(".card").first().hover();
+      else await page.mouse.move(0, 0);
+      await fan.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+      for (const card of await fan.locator(".card").all()) {
+        const box = (await card.boundingBox())!;
+        expect(box.x, `${width}px`).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width, `${width}px`).toBeLessThanOrEqual(width);
+        expect(await card.evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth), `${width}px content`).toBe(true);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  }
+});
+
 test("card fan shows four cards inside the viewport", async ({ page }) => {
   const cards = page.locator("#inicio .fan > .card");
   await expect(cards).toHaveCount(4);
