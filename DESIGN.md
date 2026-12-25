@@ -69,7 +69,7 @@ Las tarjetas tienen esquinas suaves, las acciones esquinas menores y las etiquet
 - **Saludo:** nombre, rol («Desarrollador de software orientado a producto»), frase de posicionamiento, disponibilidad y ubicación.
 - **Acciones:** fondo oscuro para la acción principal; fondo violeta suave para la secundaria de portada. Los enlaces de retorno nombran su destino.
 - **Abanico:** cuatro tarjetas que no requieren interacción para leer su contenido. En la 404, una versión breve ofrece volver a Proyectos.
-- **Proyectos y habilidades:** capturas reales y etiquetas de tecnologías; Dental Clinic lidera Proyectos, sin ocupar el saludo.
+- **Proyectos y habilidades:** capturas reales y etiquetas de tecnologías; TuHospedaje lidera Proyectos, sin ocupar el saludo. El proyecto destacado es el de menor `order`.
 
 ## Do's and Don'ts
 

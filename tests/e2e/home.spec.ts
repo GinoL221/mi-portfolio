@@ -119,6 +119,7 @@ test("hero introduces Gino with role, availability, location and direct actions"
   await expect(hero.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/GinoL221");
   await expect(hero.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", "https://www.linkedin.com/in/ginolencina/");
   await expect(hero).not.toContainText("Dental Clinic");
+  await expect(hero).not.toContainText("TuHospedaje");
 });
 
 test("mobile sections and tilted cards keep room on both sides", async ({ page }) => {
@@ -154,39 +155,32 @@ test("card fan shows four cards inside the viewport", async ({ page }) => {
   }
 });
 
-test("projects lead with Dental Clinic and keep the other projects as articles", async ({ page }) => {
+test("projects lead with TuHospedaje and keep the other projects as articles", async ({ page }) => {
   const projects = page.locator("#proyectos");
   await expect(projects.getByRole("heading", { level: 2, name: "Proyectos" })).toBeVisible();
   const featured = projects.getByRole("complementary", { name: "Proyecto destacado" });
-  await expect(featured).toContainText("Dental Clinic");
-  await expect(featured.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/dental-clinic");
-  await expect(featured.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://dental-clinic.ginolencina.com.ar");
-  const others = projects.locator("article");
-  await expect(others).toHaveCount(3);
-  await expect(others.nth(2).getByRole("heading", { level: 4 })).toContainText("CineRadar");
-  for (const article of await others.all()) {
-    await expect(article.locator("footer").getByRole("link", { name: "Código" })).toHaveAttribute("href", /github\.com/);
-  }
-  await expect(projects).not.toContainText("TuHospedaje");
+  await expect(featured.getByRole("heading", { level: 3 })).toHaveText("TuHospedaje");
+  await expect(featured.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/tuhospedaje");
+  await expect(featured.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://tuhospedaje.ginolencina.com.ar");
+  await expect(featured.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/TuHospedaje");
+  await expect(projects.locator("article")).toHaveCount(4);
 });
 
-test("Clara comes right after Dental Clinic, followed by Mundo-3D, each with its own case study", async ({ page }, testInfo) => {
+test("Dental Clinic comes right after TuHospedaje, followed by Clara, Mundo-3D and CineRadar, each with its own case study", async ({ page }, testInfo) => {
   const others = page.locator("#proyectos article");
-  const clara = others.nth(0);
-  await expect(clara.getByRole("heading", { level: 4 })).toContainText("Clara");
-  await expect(clara.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/clara");
-  await expect(clara.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://d1azp2zk5c2nay.cloudfront.net");
-  await expect(clara.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/clara-aws-hackathon");
-  const mundo = others.nth(1);
-  await expect(mundo.getByRole("heading", { level: 4 })).toContainText("Mundo-3D");
-  await expect(mundo.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/mundo-3d");
-  await expect(mundo.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://mundo-3d.pages.dev");
-  await expect(mundo.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/Mundo-3D");
-  const cineradar = others.nth(2);
-  await expect(cineradar.getByRole("heading", { level: 4 })).toContainText("CineRadar");
-  await expect(cineradar.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", "/projects/cineradar");
-  await expect(cineradar.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://peliradar.netlify.app/");
-  await expect(cineradar.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/Buscador_Peliculas");
+  const expected = [
+    ["Dental Clinic", "/projects/dental-clinic", "https://dental-clinic.ginolencina.com.ar", "https://github.com/GinoL221/Dental-Clinic"],
+    ["Clara", "/projects/clara", "https://d1azp2zk5c2nay.cloudfront.net", "https://github.com/GinoL221/clara-aws-hackathon"],
+    ["Mundo-3D", "/projects/mundo-3d", "https://mundo-3d.pages.dev", "https://github.com/GinoL221/Mundo-3D"],
+    ["CineRadar", "/projects/cineradar", "https://peliradar.netlify.app/", "https://github.com/GinoL221/Buscador_Peliculas"],
+  ];
+  for (const [index, [title, caseStudy, demo, code]] of expected.entries()) {
+    const card = others.nth(index);
+    await expect(card.getByRole("heading", { level: 4 })).toContainText(title);
+    await expect(card.getByRole("link", { name: "Ver caso de estudio" })).toHaveAttribute("href", caseStudy);
+    await expect(card.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", demo);
+    await expect(card.getByRole("link", { name: "Código" })).toHaveAttribute("href", code);
+  }
   if (testInfo.project.name === "desktop") {
     const rows = await others.evaluateAll((cards) => new Set(cards.map((card) => Math.round(card.getBoundingClientRect().top))).size);
     expect(rows).toBe(2);

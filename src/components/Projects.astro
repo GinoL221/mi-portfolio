@@ -11,8 +11,8 @@ const { ids } = Astro.props;
 const all = await getCollection("projects", ({ data }) => !data.draft);
 const selected = ids?.flatMap((id) => all.filter((project) => project.id === id));
 const projects = selected ?? all.slice().sort((a, b) => a.data.order - b.data.order);
-const lead = selected ? undefined : projects.find((project) => project.id === "dental-clinic");
-const others = selected ? projects : projects.filter((project) => project.id !== "dental-clinic");
+const lead = selected ? undefined : projects[0];
+const others = selected ? projects : projects.slice(1);
 const images = import.meta.glob<{ default: ImageMetadata }>("/src/assets/projects/*.{jpeg,jpg,png,gif,webp}");
 const projectImage = (image: string) => {
   const path = `/src/assets/projects/${image}`;
@@ -24,19 +24,19 @@ const projectImage = (image: string) => {
 {lead && (
   <aside class="project-lead" aria-label="Proyecto destacado">
     <div class="project-lead-copy">
-      <h3>Dental Clinic</h3>
+      <h3>{lead.data.title.split(" - ")[0]}</h3>
       <p>{lead.data.description}</p>
       <ul class="project-tags" aria-label="Tecnologías">
         {lead.data.tags.map((key) => <li>{TAGS[key as keyof typeof TAGS]?.name ?? key}</li>)}
       </ul>
       <div class="project-actions">
-        <a class="btn primary" href="/projects/dental-clinic">Ver caso de estudio</a>
+        <a class="btn primary" href={`/projects/${lead.id}`}>Ver caso de estudio</a>
         {lead.data.link && lead.data.link !== lead.data.github && <a class="project-link" href={lead.data.link}>Demo en vivo</a>}
         {lead.data.github && <a class="project-link" href={lead.data.github}>Código</a>}
       </div>
     </div>
     <div class="project-lead-image">
-      <Image src={projectImage(lead.data.image)} alt="Captura del dashboard operativo de Dental Clinic" />
+      <Image src={projectImage(lead.data.image)} alt={`Captura de ${lead.data.title}`} />
     </div>
   </aside>
 )}

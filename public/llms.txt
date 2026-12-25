@@ -15,6 +15,7 @@ CV (PDF): https://ginolencina-dev.netlify.app/cv-gino-lencina.pdf
 
 ## Proyectos
 
+- [TuHospedaje — caso de estudio](https://ginolencina-dev.netlify.app/projects/tuhospedaje): búsqueda y reserva de alojamientos turísticos, sin reservas superpuestas, hecha con Java, Spring Boot, React y MariaDB. Es una demo pública en un VPS propio. Demo: https://tuhospedaje.ginolencina.com.ar · Código: https://github.com/GinoL221/TuHospedaje
 - [Dental Clinic — caso de estudio](https://ginolencina-dev.netlify.app/projects/dental-clinic): gestión de turnos y pacientes desde tres perfiles (administración, odontología y paciente), con Java, Spring Boot y SvelteKit. Es una demo pública en un VPS propio. Demo: https://dental-clinic.ginolencina.com.ar · Código: https://github.com/GinoL221/Dental-Clinic
 - [Clara — caso de estudio](https://ginolencina-dev.netlify.app/projects/clara): ayuda a decidir si un mensaje es una estafa antes de actuar; hecha para la Hackathon AWS desde Cero con Svelte 5, TypeScript, Lambda, Bedrock, Textract y Polly. Demo: https://d1azp2zk5c2nay.cloudfront.net · Código: https://github.com/GinoL221/clara-aws-hackathon
 - [Mundo-3D — caso de estudio](https://ginolencina-dev.netlify.app/projects/mundo-3d): tienda de piezas impresas en 3D con demo interactiva y sesiones aisladas, hecha con Astro, TypeScript, Node.js y Express. Demo: https://mundo-3d.pages.dev · Código: https://github.com/GinoL221/Mundo-3D
