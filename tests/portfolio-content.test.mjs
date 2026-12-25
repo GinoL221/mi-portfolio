@@ -46,10 +46,11 @@ test("the Professional Developer certificate is accessible as a PDF", () => {
   assert.equal(readFileSync("dist/professional-developer.pdf").subarray(0, 5).toString(), "%PDF-");
 });
 
-test("the featured project links to the Dental Clinic case study", () => {
+test("the featured project links to the TuHospedaje case study", () => {
   assert.ok(featured);
-  assert.match(featured, /Dental Clinic/);
-  assert.match(featured, /href="\/projects\/dental-clinic"/);
+  assert.match(featured, /<h3[^>]*>TuHospedaje<\/h3>/);
+  assert.match(featured, /alt="Captura de TuHospedaje/);
+  assert.match(featured, /href="\/projects\/tuhospedaje"/);
   assert.match(featured, /Ver caso de estudio/);
 });
 
@@ -57,7 +58,7 @@ test("practice projects stay secondary to the case study", () => {
   const secondary = home.split('aria-label="Otros proyectos"')[1];
   assert.ok(secondary);
   assert.match(secondary, /CineRadar/);
-  assert.doesNotMatch(secondary, /Dental Clinic/);
+  assert.doesNotMatch(secondary, /TuHospedaje/);
 });
 
 test("the introduction greets with the name and states the role once", () => {
@@ -65,7 +66,7 @@ test("the introduction greets with the name and states the role once", () => {
   assert.ok(intro);
   assert.match(intro, /<h1[^>]*>Hola, soy <span[^>]*>Gino<\/span><\/h1>/);
   assert.equal(intro.match(/Desarrollador de software orientado a producto/g)?.length, 1);
-  assert.doesNotMatch(intro, /Dental Clinic/);
+  assert.doesNotMatch(intro, /TuHospedaje|Dental Clinic/);
 });
 
 test("the introduction presents the product-oriented positioning without unsupported specialist claims", () => {
@@ -90,31 +91,33 @@ test("the case study explains the product, live demo roles and security hardenin
 test("the featured project links to both its live demo and GitHub repository", () => {
   assert.ok(featured);
   assert.match(featured, /Demo en vivo/);
-  assert.match(featured, /href="https:\/\/dental-clinic\.ginolencina\.com\.ar"/);
+  assert.match(featured, /href="https:\/\/tuhospedaje\.ginolencina\.com\.ar"/);
   assert.match(featured, /Código/);
-  assert.match(featured, /href="https:\/\/github\.com\/GinoL221\/Dental-Clinic"/);
+  assert.match(featured, /href="https:\/\/github\.com\/GinoL221\/TuHospedaje"/);
 });
 
-test("secondary projects show Demo en vivo only when a distinct demo exists", () => {
+test("every secondary project links its case study, live demo and code, starting with Dental Clinic", () => {
   const secondary = home.split('aria-label="Otros proyectos"')[1]?.split("</section>")[0];
   assert.ok(secondary);
   const cards = [...secondary.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g)].map(([article]) => article);
   assert.equal(cards.length, 4);
-  for (const card of cards.slice(0, 3)) {
+  for (const card of cards) {
+    assert.match(card, /Ver caso de estudio/);
     assert.match(card, /Demo en vivo/);
+    assert.match(card, /Código/);
   }
-  const tuHospedaje = cards[3];
-  assert.match(tuHospedaje, /TuHospedaje/);
-  assert.doesNotMatch(tuHospedaje, /Demo en vivo/);
-  assert.match(tuHospedaje, /href="\/projects\/tuhospedaje"[^>]*>Ver caso de estudio/);
-  assert.match(tuHospedaje, /href="https:\/\/github\.com\/GinoL221\/TuHospedaje"[^>]*>Código/);
+  assert.match(cards[0], /href="\/projects\/dental-clinic"[^>]*>Ver caso de estudio/);
+  assert.match(cards[0], /href="https:\/\/dental-clinic\.ginolencina\.com\.ar"[^>]*>Demo en vivo/);
 });
 
-test("the TuHospedaje case study explains concurrency, the missing public demo, the gallery and uses neutral Spanish", () => {
+test("the TuHospedaje case study explains concurrency, the shared public demo, the gallery and uses neutral Spanish", () => {
   const page = readFileSync("dist/projects/tuhospedaje/index.html", "utf8");
   assert.match(page, /FOR UPDATE/);
   assert.match(page, /Limitaciones/);
-  assert.match(page, /No tiene una demo pública/);
+  assert.match(page, /href="https:\/\/tuhospedaje\.ginolencina\.com\.ar"[^>]*>Demo en vivo</);
+  assert.match(page, /Las dos cuentas son compartidas/);
+  assert.match(page, /No ingreses datos personales reales/);
+  assert.doesNotMatch(page, /No tiene una demo pública|Local con Docker/);
   for (const caption of [
     "Resultados por ciudad, con precio por noche y opiniones.",
     "Calendario de dos meses para elegir la estadía.",
@@ -123,7 +126,6 @@ test("the TuHospedaje case study explains concurrency, the missing public demo, 
   ]) {
     assert.match(page, new RegExp(`<figcaption[^>]*>${escapeRegExp(caption)}</figcaption>`));
   }
-  assert.doesNotMatch(page, />Demo en vivo</);
   assert.doesNotMatch(home + page, /\b(tenés|podés|hacés|mirá|entrás|probás|querés|pegás|subís)\b/i);
 });
 
@@ -291,8 +293,8 @@ test("the CV PDF text stream starts with the name before Sobre mí", () => {
   assert.equal(words.split("Gino Lencina").length - 1, 2, "the name appears in the heading and the page-2 running head");
   assert.ok(words.indexOf("Gino Lencina") < words.indexOf("Sobre mí"));
   const lastName = words.lastIndexOf("Gino Lencina");
-  assert.ok(lastName > words.indexOf("Mundo-3D"), "the running head comes after the Proyectos content on page 1");
-  assert.ok(lastName < words.indexOf("CineRadar"), "the running head opens page 2 before CineRadar");
+  assert.ok(lastName > words.indexOf("Clara -"), "the running head comes after the Proyectos content on page 1");
+  assert.ok(lastName < words.indexOf("Mundo-3D"), "the running head opens page 2 before Mundo-3D");
   assert.ok(lastName < words.indexOf("Formación"), "the running head comes before the page-2 sections");
   assert.equal(words.split("ginolencina@gmail.com").length - 1, 2, "the email appears in the contact list and the page-2 running head");
 });
@@ -396,14 +398,19 @@ test("S5 each case lead names the problem and qualifies demo, group work and aut
   assert.match(mundo, /proyecto final en equipo/);
   assert.match(mundo, /pagos[^.]*simulados/);
   const cards = [featured, ...articles].map((card) => textOf(card));
-  const dentalCard = featured.match(/<p\b[^>]*>([^<]+)<\/p>/)[1];
+  const tuHospedajeCard = featured.match(/<p\b[^>]*>([^<]+)<\/p>/)[1];
+  assert.match(tuHospedajeCard, /buscar alojamientos/);
+  const dentalCard = articles[0].match(/<p\b[^>]*>([^<]+)<\/p>/)[1];
   assert.match(dentalCard, /turnos y pacientes/);
   assert.match(dentalCard, /tres perfiles/);
-  assert.match(dentalCard, /demo pública/i);
-  assert.equal(dentalCard.split(/(?<=\.)\s+/).length, 2, "two brief sentences");
-  assert.ok(dentalCard.length < 190, "brief");
-  assert.doesNotMatch(dentalCard, /RBAC|JWT|Flyway|httpOnly|Caddy/, "no acronym list on the card");
-  assert.match(textOf(featured), /Java\s+Spring Boot\s+SvelteKit\s+MySQL\s+JWT/, "tags stay");
+  for (const card of [tuHospedajeCard, dentalCard]) {
+    assert.match(card, /demo pública/i);
+    assert.equal(card.split(/(?<=\.)\s+/).length, 2, "two brief sentences");
+    assert.ok(card.length < 190, "brief");
+    assert.doesNotMatch(card, /RBAC|JWT|Flyway|httpOnly|Caddy/, "no acronym list on the card");
+  }
+  assert.match(textOf(featured), /Java\s+Spring Boot\s+React\s+MariaDB\s+JWT\s+Playwright/, "tags stay");
+  assert.match(textOf(articles[0]), /Java\s+Spring Boot\s+SvelteKit\s+MySQL\s+JWT/, "tags stay");
   assert.match(cards.find((card) => card.includes("Clara")), /Ayuda a decidir si un mensaje o aviso es una estafa antes de actuar/);
   assert.match(cards.find((card) => card.includes("Mundo-3D")), /Permite comprar piezas impresas en 3D/);
   const cineradar = cards.find((card) => card.includes("CineRadar"));
@@ -469,8 +476,8 @@ test("S7 llms.txt matches the public profile, skills and the five public project
   for (const name of ["Dental Clinic", "Clara", "Mundo-3D", "CineRadar", "TuHospedaje"]) assert.ok(projects.some((entry) => entry.startsWith(name)), name);
   for (const url of ["https://dental-clinic.ginolencina.com.ar", "https://github.com/GinoL221/Dental-Clinic", "https://d1azp2zk5c2nay.cloudfront.net", "https://mundo-3d.pages.dev", "https://ginolencina-dev.netlify.app/projects/cineradar", "https://peliradar.netlify.app/", "https://github.com/GinoL221/Buscador_Peliculas", "https://ginolencina-dev.netlify.app/projects/tuhospedaje", "https://github.com/GinoL221/TuHospedaje"]) assert.ok(llms.includes(url), url);
   const tuHospedaje = llms.split("\n").find((line) => line.startsWith("- [TuHospedaje"));
-  assert.match(tuHospedaje, /local con Docker/);
-  assert.doesNotMatch(tuHospedaje, /Demo: https/);
+  assert.match(tuHospedaje, /Demo: https:\/\/tuhospedaje\.ginolencina\.com\.ar/);
+  assert.doesNotMatch(tuHospedaje, /No tiene demo pública/);
   for (const skill of NEW_SKILLS) assert.ok(llms.includes(skill), `${skill} listed`);
   assert.ok(llms.includes("Enero 2024"));
   assert.ok(llms.includes("ginolencina@gmail.com"));
@@ -587,7 +594,7 @@ test("npm run propuesta creates a proposal file with a base36 slug and today's d
     assert.match(raw, /^company: "Acme SA"$/m);
     assert.match(raw, /^role: "Backend Dev"$/m);
     assert.match(raw, new RegExp(`^date: ${today}$`, "m"));
-    assert.match(raw, /^projects:\n {2}- dental-clinic\n {2}- clara\n {2}- mundo-3d\n {2}- cineradar\n {2}- tuhospedaje\n/m);
+    assert.match(raw, /^projects:\n {2}- tuhospedaje\n {2}- dental-clinic\n {2}- clara\n {2}- mundo-3d\n {2}- cineradar\n/m);
     assert.doesNotMatch(raw, /movies-app/);
   } finally {
     rmSync(dir, { recursive: true, force: true });

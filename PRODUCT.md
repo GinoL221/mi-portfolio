@@ -32,9 +32,9 @@ Desarrollador de software orientado a producto: le interesa entender problemas y
 ## Evidencia disponible
 
 - Proyectos en `src/content/projects/`.
-- Casos de estudio de Dental Clinic, Clara, Mundo-3D, CineRadar y TuHospedaje en `src/content/projects/dental-clinic.md`, `src/content/projects/clara.md`, `src/content/projects/mundo-3d.md`, `src/content/projects/cineradar.md` y `src/content/projects/tuhospedaje.md`, con páginas de detalle generadas por `src/pages/projects/[slug].astro`.
+- Casos de estudio de TuHospedaje, Dental Clinic, Clara, Mundo-3D y CineRadar en `src/content/projects/tuhospedaje.md`, `src/content/projects/dental-clinic.md`, `src/content/projects/clara.md`, `src/content/projects/mundo-3d.md` y `src/content/projects/cineradar.md`, con páginas de detalle generadas por `src/pages/projects/[slug].astro`.
 - Proyectos propios y de formación en `src/data/experience.ts`.
-- Las demos son públicas (p. ej. en un VPS propio), salvo la de TuHospedaje, que se ejecuta en local con Docker; todas usan datos ficticios; las cifras de pruebas y evaluaciones se presentan como mediciones propias, no como auditorías.
+- Las demos son públicas (p. ej. en un VPS propio) y todas usan datos ficticios; las cifras de pruebas y evaluaciones se presentan como mediciones propias, no como auditorías.
 
 ## Principios de producto
 
