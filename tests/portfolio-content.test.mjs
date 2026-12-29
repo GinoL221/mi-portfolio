@@ -134,7 +134,10 @@ test("the TuHospedaje case study includes the SVG architecture diagram, scaling 
   assert.ok(existsSync("dist/diagrams/tuhospedaje-arquitectura.svg"));
   assert.match(page, /<figure\b[^>]*class="architecture-diagram"/);
   assert.match(page, /src="\/diagrams\/tuhospedaje-arquitectura\.svg"/);
-  assert.match(page, /href="\/diagrams\/tuhospedaje-arquitectura\.svg"/);
+  assert.match(page, /<dialog\b[^>]*class="diagram-dialog"[^>]*closedby="any"/);
+  assert.match(page, /id="diagram-svg-template"/);
+  assert.match(page, /id="diagram-data"/);
+  assert.doesNotMatch(page, /href="\/diagrams\/tuhospedaje-arquitectura\.svg"/);
   assert.match(page, /<h2\b[^>]*>Arquitectura<\/h2>/);
   assert.match(page, /<h2\b[^>]*>Qué cambiaría si creciera 10x<\/h2>/);
   assert.match(page, /401/);

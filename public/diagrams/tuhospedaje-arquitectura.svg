@@ -33,7 +33,7 @@
   <text x="766" y="34" class="edge-muted">Asíncrono / opcional</text>
 
   <!-- Row 1: Client -> Caddy -> Spring Boot -->
-  <g>
+  <g data-node="client">
     <rect x="24" y="54" width="210" height="142" rx="14" fill="#f1effc" stroke="#cfc7fa" stroke-width="1.5" />
     <text x="40" y="80" class="title">React 19 + Vite</text>
     <text x="40" y="99" class="sub">SPA · Huésped y Admin</text>
@@ -43,11 +43,13 @@
     <text x="40" y="184" class="body">  de red antes de reintentar</text>
   </g>
 
-  <line x1="234" y1="125" x2="300" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#arrow-sync)" />
-  <text x="267" y="114" text-anchor="middle" class="edge-sync">HTTPS</text>
-  <text x="267" y="141" text-anchor="middle" class="edge-muted">/api/*</text>
+  <g data-edge="client-proxy">
+    <line x1="234" y1="125" x2="300" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#arrow-sync)" />
+    <text x="267" y="114" text-anchor="middle" class="edge-sync">HTTPS</text>
+    <text x="267" y="141" text-anchor="middle" class="edge-muted">/api/*</text>
+  </g>
 
-  <g>
+  <g data-node="proxy">
     <rect x="304" y="54" width="150" height="142" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
     <text x="320" y="80" class="title">Caddy</text>
     <text x="320" y="99" class="sub">Reverse proxy VPS</text>
@@ -57,10 +59,12 @@
     <text x="320" y="184" class="body">  red interna</text>
   </g>
 
-  <line x1="454" y1="125" x2="510" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#arrow-sync)" />
-  <text x="482" y="114" text-anchor="middle" class="edge-sync">Docker</text>
+  <g data-edge="proxy-backend">
+    <line x1="454" y1="125" x2="510" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#arrow-sync)" />
+    <text x="482" y="114" text-anchor="middle" class="edge-sync">Docker</text>
+  </g>
 
-  <g>
+  <g data-node="backend">
     <rect x="514" y="54" width="382" height="142" rx="14" fill="#e9fbed" stroke="#9be3b3" stroke-width="1.5" />
     <text x="530" y="80" class="title">Spring Boot 4 · Java 17</text>
     <text x="530" y="99" class="sub-green">Filtros de seguridad antes de tocar la base de datos</text>
@@ -79,14 +83,18 @@
   </g>
 
   <!-- Vertical connectors: Row 1 -> Row 2 -->
-  <line x1="600" y1="196" x2="600" y2="244" stroke="#4f3fe0" stroke-width="2" marker-end="url(#arrow-sync)" />
-  <text x="588" y="224" text-anchor="end" class="edge-sync">JPA · Transacción única</text>
+  <g data-edge="backend-db">
+    <line x1="600" y1="196" x2="600" y2="244" stroke="#4f3fe0" stroke-width="2" marker-end="url(#arrow-sync)" />
+    <text x="588" y="224" text-anchor="end" class="edge-sync">JPA · Transacción única</text>
+  </g>
 
-  <line x1="805" y1="196" x2="805" y2="244" stroke="#5b5b66" stroke-width="2" marker-end="url(#arrow-async)" />
-  <text x="815" y="224" class="edge-muted">Archivos</text>
+  <g data-edge="backend-storage">
+    <line x1="805" y1="196" x2="805" y2="244" stroke="#5b5b66" stroke-width="2" marker-end="url(#arrow-async)" />
+    <text x="815" y="224" class="edge-muted">Archivos</text>
+  </g>
 
   <!-- Row 2: Worker Outbox <- MariaDB | Local Storage -->
-  <g>
+  <g data-node="outbox">
     <rect x="24" y="248" width="230" height="122" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
     <text x="40" y="274" class="title">Worker Outbox</text>
     <text x="40" y="293" class="sub">Despachador asíncrono</text>
@@ -95,10 +103,12 @@
     <text x="40" y="358" class="body">• Backoff 1m / 5m / 15m / 1h</text>
   </g>
 
-  <line x1="304" y1="309" x2="258" y2="309" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-async)" />
-  <text x="281" y="297" text-anchor="middle" class="edge-muted">Poll</text>
+  <g data-edge="db-outbox">
+    <line x1="304" y1="309" x2="258" y2="309" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-async)" />
+    <text x="281" y="297" text-anchor="middle" class="edge-muted">Poll</text>
+  </g>
 
-  <g>
+  <g data-node="db">
     <rect x="304" y="248" width="386" height="122" rx="14" fill="#fff4f0" stroke="#f5b8a7" stroke-width="1.5" />
     <text x="320" y="274" class="title">MariaDB 10.11 + Flyway</text>
     <text x="320" y="293" class="sub">Consistencia de reservas, sesiones y eventos pendientes</text>
@@ -107,7 +117,7 @@
     <text x="320" y="358" class="body">• email_outbox en misma tx · refresh_token_families (HMAC)</text>
   </g>
 
-  <g>
+  <g data-node="storage">
     <rect x="714" y="248" width="182" height="122" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
     <text x="730" y="274" class="title">Imágenes locales</text>
     <text x="730" y="293" class="sub">Volumen + seed</text>
@@ -117,15 +127,17 @@
   </g>
 
   <!-- Row 3: SMTP + Demo mode summary -->
-  <line x1="139" y1="370" x2="139" y2="398" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-async)" />
+  <g data-edge="outbox-smtp">
+    <line x1="139" y1="370" x2="139" y2="398" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-async)" />
+  </g>
 
-  <g>
+  <g data-node="smtp">
     <rect x="24" y="402" width="230" height="52" rx="12" fill="#f8f7fc" stroke="#d4d0e0" stroke-width="1.5" stroke-dasharray="5 4" />
     <text x="40" y="424" class="note-strong">SMTP (opcional)</text>
     <text x="40" y="442" class="body">Deshabilitado en la demo pública</text>
   </g>
 
-  <g>
+  <g data-node="demo">
     <rect x="304" y="402" width="592" height="52" rx="12" fill="#f8f7fc" stroke="#e7e5ee" stroke-width="1.5" />
     <text x="320" y="424" class="note-strong">Límites activos en la demo pública (VPS)</text>
     <text x="320" y="442" class="body-sm">1 clic · Admin solo lectura · Registro cerrado · 14 noches máx. · 20 cambios/min por IP · Reset 05:00 ART</text>

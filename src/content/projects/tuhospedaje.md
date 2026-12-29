@@ -59,7 +59,7 @@ El sistema separa la interfaz en React 19 + Vite del backend en Spring Boot 4 (J
       loading="lazy"
     />
   </div>
-  <figcaption>Flujo síncrono de reserva y seguridad frente al despacho asíncrono por outbox. <a href="/diagrams/tuhospedaje-arquitectura.svg">Abrir diagrama completo</a>.</figcaption>
+  <figcaption>Flujo síncrono de reserva y seguridad frente al despacho asíncrono por outbox.</figcaption>
 </figure>
 
 ## Decisiones técnicas y tradeoffs

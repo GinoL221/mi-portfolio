@@ -1,6 +1,9 @@
 ---
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { Image } from "astro:assets";
 import { render, type CollectionEntry } from "astro:content";
+import { ARCHITECTURE_DIAGRAMS } from "@/data/diagrams";
 import { TAGS } from "@/data/projects";
 import { SITE_EMAIL } from "@/data/site";
 
@@ -12,6 +15,10 @@ interface Props {
 const { project, heroImage, gallery = [] } = Astro.props;
 const { title, github, link, tags, tagline, metrics } = project.data;
 const { Content } = await render(project);
+const diagramData = ARCHITECTURE_DIAGRAMS[project.id];
+const diagramSvg = diagramData
+  ? readFileSync(resolve(process.cwd(), "public/diagrams", diagramData.svgFile), "utf8")
+  : undefined;
 ---
 
 <article>
@@ -40,6 +47,337 @@ const { Content } = await render(project);
   <div class="closing"><h2>¿Trabajamos juntos?</h2><p>Hablemos de tu próximo proyecto.</p><div class="closing-actions"><a class="button primary" href={`mailto:${SITE_EMAIL}`}>Contactar</a><a class="back" href="/#proyectos">Volver a proyectos</a></div></div>
 </article>
 
+<dialog class="diagram-dialog" closedby="any" aria-labelledby="diagram-dialog-title">
+  <div class="diagram-dialog-header">
+    <h2 id="diagram-dialog-title">{diagramData?.title ?? "Diagrama de arquitectura"}</h2>
+    <form method="dialog">
+      <button type="submit" class="diagram-dialog-close" autofocus>Cerrar</button>
+    </form>
+  </div>
+  {diagramData && diagramData.flows.length > 0 && (
+    <div class="diagram-flows" role="group" aria-label="Recorridos guiados">
+      <button type="button" class="flow-chip" data-flow="all" aria-pressed="true">Vista completa</button>
+      {diagramData.flows.map((flow) => (
+        <button type="button" class="flow-chip" data-flow={flow.id} aria-pressed="false">{flow.label}</button>
+      ))}
+    </div>
+  )}
+  <div class="diagram-dialog-body"></div>
+  <div class="diagram-inspector" aria-live="polite"></div>
+</dialog>
+
+{diagramData && diagramSvg && (
+  <>
+    <template id="diagram-svg-template" set:html={diagramSvg} />
+    <script id="diagram-data" type="application/json" set:html={JSON.stringify(diagramData)} />
+  </>
+)}
+
+<script>
+  interface DiagramNodeDetail {
+    title: string;
+    role: string;
+    why: string;
+    failure: string;
+    edges: string[];
+  }
+  interface DiagramFlow {
+    id: string;
+    label: string;
+    summary: string;
+    nodes: string[];
+    edges: string[];
+  }
+  interface ArchitectureDiagramData {
+    title: string;
+    hint: string;
+    nodes: Record<string, DiagramNodeDetail>;
+    flows: DiagramFlow[];
+  }
+
+  let cleanupDiagramLightbox: (() => void) | undefined;
+
+  function initDiagramLightbox() {
+    cleanupDiagramLightbox?.();
+    const dialog = document.querySelector<HTMLDialogElement>("dialog.diagram-dialog");
+    const figures = document.querySelectorAll<HTMLElement>(".case-study-content figure.architecture-diagram");
+    if (!dialog || figures.length === 0) return;
+
+    const dialogBody = dialog.querySelector<HTMLElement>(".diagram-dialog-body");
+    const inspector = dialog.querySelector<HTMLElement>(".diagram-inspector");
+    if (!dialogBody || !inspector) return;
+
+    const svgTemplate = document.getElementById("diagram-svg-template") as HTMLTemplateElement | null;
+    const dataEl = document.getElementById("diagram-data");
+    const diagramData: ArchitectureDiagramData | null = dataEl?.textContent
+      ? (JSON.parse(dataEl.textContent) as ArchitectureDiagramData)
+      : null;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    let activeSvg: SVGSVGElement | null = null;
+    let activeNodeId: string | null = null;
+    let defaultCaption = "";
+
+    const flowButtons = [...dialog.querySelectorAll<HTMLButtonElement>(".flow-chip")];
+
+    const renderOverview = () => {
+      inspector.replaceChildren();
+      const p = document.createElement("p");
+      p.className = "inspector-hint";
+      p.textContent = diagramData?.hint ?? defaultCaption;
+      inspector.appendChild(p);
+    };
+
+    const applyHighlight = (activeNodes: Set<string> | null, activeEdges: Set<string> | null) => {
+      if (!activeSvg) return;
+      for (const node of activeSvg.querySelectorAll<SVGGElement>("[data-node]")) {
+        const id = node.dataset.node ?? "";
+        const isSelected = activeNodeId === id;
+        const isActive = activeNodes !== null && activeNodes.has(id);
+        const isDimmed = activeNodes !== null && !isActive;
+        node.classList.toggle("is-active", isActive);
+        node.classList.toggle("is-selected", isSelected);
+        node.classList.toggle("is-dimmed", isDimmed);
+        node.setAttribute("aria-pressed", String(isSelected));
+      }
+      for (const edge of activeSvg.querySelectorAll<SVGGElement>("[data-edge]")) {
+        const id = edge.dataset.edge ?? "";
+        const isActive = activeEdges !== null && activeEdges.has(id);
+        const isDimmed = activeEdges !== null && !isActive;
+        edge.classList.toggle("is-active", isActive);
+        edge.classList.toggle("is-dimmed", isDimmed);
+      }
+    };
+
+    const syncFlowButtons = (selectedId: string) => {
+      for (const btn of flowButtons) {
+        btn.setAttribute("aria-pressed", String(btn.dataset.flow === selectedId));
+      }
+    };
+
+    const selectOverview = () => {
+      activeNodeId = null;
+      syncFlowButtons("all");
+      applyHighlight(null, null);
+      renderOverview();
+    };
+
+    const selectNode = (nodeId: string) => {
+      if (!diagramData) return;
+      const detail = diagramData.nodes[nodeId];
+      if (!detail) return;
+      if (activeNodeId === nodeId) {
+        selectOverview();
+        return;
+      }
+      activeNodeId = nodeId;
+      syncFlowButtons("");
+      applyHighlight(new Set([nodeId]), new Set(detail.edges));
+
+      inspector.replaceChildren();
+      const head = document.createElement("div");
+      head.className = "inspector-head";
+      const heading = document.createElement("h3");
+      heading.textContent = detail.title;
+      head.appendChild(heading);
+
+      const grid = document.createElement("dl");
+      grid.className = "inspector-grid";
+      for (const [label, value] of [
+        ["Rol", detail.role],
+        ["Por qué", detail.why],
+        ["Si falla", detail.failure],
+      ] as const) {
+        const item = document.createElement("div");
+        const dt = document.createElement("dt");
+        dt.textContent = label;
+        const dd = document.createElement("dd");
+        dd.textContent = value;
+        item.append(dt, dd);
+        grid.appendChild(item);
+      }
+
+      inspector.append(head, grid);
+    };
+
+    const selectFlow = (flowId: string) => {
+      if (!diagramData || flowId === "all") {
+        selectOverview();
+        return;
+      }
+      const flow = diagramData.flows.find((item) => item.id === flowId);
+      if (!flow) return;
+      activeNodeId = null;
+      syncFlowButtons(flow.id);
+      applyHighlight(new Set(flow.nodes), new Set(flow.edges));
+
+      inspector.replaceChildren();
+      const head = document.createElement("div");
+      head.className = "inspector-head";
+      const heading = document.createElement("h3");
+      heading.textContent = flow.label;
+      head.appendChild(heading);
+
+      const summary = document.createElement("p");
+      summary.className = "inspector-summary";
+      summary.textContent = flow.summary;
+
+      const trail = document.createElement("div");
+      trail.className = "inspector-trail";
+      for (const nodeId of flow.nodes) {
+        const detail = diagramData.nodes[nodeId];
+        if (!detail) continue;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "trail-chip";
+        btn.textContent = detail.title;
+        btn.addEventListener("click", () => selectNode(nodeId), { signal });
+        trail.appendChild(btn);
+      }
+
+      inspector.append(head, summary, trail);
+    };
+
+    for (const btn of flowButtons) {
+      btn.addEventListener(
+        "click",
+        () => {
+          selectFlow(btn.dataset.flow ?? "all");
+        },
+        { signal },
+      );
+    }
+
+    const mountInteractiveSvg = () => {
+      if (!svgTemplate || !diagramData) return false;
+      dialogBody.replaceChildren();
+      const fragment = svgTemplate.content.cloneNode(true) as DocumentFragment;
+      const svg = fragment.querySelector<SVGSVGElement>("svg");
+      if (!svg) return false;
+
+      svg.removeAttribute("role");
+      svg.setAttribute("role", "group");
+      svg.setAttribute("aria-label", `${diagramData.title} interactivo`);
+      svg.classList.add("interactive-svg");
+
+      for (const node of svg.querySelectorAll<SVGGElement>("[data-node]")) {
+        const id = node.dataset.node ?? "";
+        const detail = diagramData.nodes[id];
+        if (!detail) continue;
+        node.setAttribute("role", "button");
+        node.setAttribute("tabindex", "0");
+        node.setAttribute("aria-label", `Inspeccionar ${detail.title}`);
+        node.setAttribute("aria-pressed", "false");
+        node.addEventListener("click", () => selectNode(id), { signal });
+        node.addEventListener(
+          "keydown",
+          (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              selectNode(id);
+            } else if (e.key === " ") {
+              e.preventDefault();
+            }
+          },
+          { signal },
+        );
+        node.addEventListener(
+          "keyup",
+          (e) => {
+            if (e.key === " ") selectNode(id);
+          },
+          { signal },
+        );
+      }
+
+      dialogBody.appendChild(svg);
+      activeSvg = svg;
+      selectOverview();
+      return true;
+    };
+
+    for (const figure of figures) {
+      const img = figure.querySelector<HTMLImageElement>("img");
+      if (!img) continue;
+
+      let trigger = figure.querySelector<HTMLButtonElement>("button.diagram-trigger");
+      if (!trigger) {
+        trigger = document.createElement("button");
+        trigger.type = "button";
+        trigger.className = "diagram-trigger";
+        trigger.setAttribute("aria-label", "Ampliar diagrama de arquitectura");
+        img.parentNode?.insertBefore(trigger, img);
+        trigger.appendChild(img);
+
+        const hint = document.createElement("span");
+        hint.className = "diagram-hint";
+        hint.setAttribute("aria-hidden", "true");
+        hint.textContent = diagramData ? "Explorar diagrama" : "Ampliar";
+        figure.appendChild(hint);
+      }
+
+      trigger.addEventListener(
+        "click",
+        () => {
+          defaultCaption = figure.querySelector("figcaption")?.textContent?.trim() ?? "";
+          if (!mountInteractiveSvg()) {
+            dialogBody.replaceChildren();
+            const fallbackImg = document.createElement("img");
+            fallbackImg.src = img.getAttribute("src") ?? img.currentSrc;
+            fallbackImg.alt = img.alt;
+            dialogBody.appendChild(fallbackImg);
+            activeSvg = null;
+            renderOverview();
+          }
+          dialog.showModal();
+        },
+        { signal },
+      );
+    }
+
+    dialog.addEventListener(
+      "close",
+      () => {
+        dialog.returnValue = "";
+      },
+      { signal },
+    );
+
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      const outside = (e: PointerEvent) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialog.addEventListener(
+        "pointerdown",
+        (e) => {
+          pressedOutside = outside(e);
+        },
+        { signal },
+      );
+      dialog.addEventListener(
+        "pointerup",
+        (e) => {
+          if (pressedOutside && outside(e)) dialog.close();
+        },
+        { signal },
+      );
+    }
+
+    cleanupDiagramLightbox = () => controller.abort();
+  }
+
+  initDiagramLightbox();
+  document.addEventListener("astro:page-load", initDiagramLightbox);
+  document.addEventListener("astro:before-swap", () => {
+    cleanupDiagramLightbox?.();
+    cleanupDiagramLightbox = undefined;
+  });
+</script>
+
 <style>
   .lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:36px;padding:40px;border-radius:18px;background:#f1effc;box-shadow:0 18px 36px -24px #18181b59}
   .lead h1{font-size:clamp(2.4rem,4vw,3.5rem)}.tagline{margin-top:16px;color:var(--ink-2);line-height:1.6}
@@ -56,14 +394,58 @@ const { Content } = await render(project);
   .case-study-content :global(th),.case-study-content :global(td){padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   .case-study-content :global(td code){white-space:nowrap}
   .case-study-content :global(th){background:#f8f7fc;color:var(--ink);font-weight:700;white-space:nowrap}
-  .case-study-content :global(figure.architecture-diagram){margin:28px 0 32px;padding:18px;border:1px solid var(--line);border-radius:18px;background:white;box-shadow:0 18px 36px -24px #18181b59}
+  .case-study-content :global(figure.architecture-diagram){position:relative;margin:28px 0 32px;padding:18px;border:1px solid var(--line);border-radius:18px;background:white;box-shadow:0 18px 36px -24px #18181b59}
   .case-study-content :global(figure.architecture-diagram .diagram-scroll){overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .case-study-content :global(figure.architecture-diagram .diagram-trigger){display:block;width:100%;padding:0;border:0;border-radius:10px;background:transparent;cursor:zoom-in}
+  .case-study-content :global(figure.architecture-diagram .diagram-trigger:focus-visible){outline:3px solid var(--violet);outline-offset:4px}
   .case-study-content :global(figure.architecture-diagram img){display:block;width:100%;height:auto;border-radius:10px}
+  .case-study-content :global(figure.architecture-diagram .diagram-hint){position:absolute;top:14px;right:14px;padding:4px 10px;border:1px solid var(--line);border-radius:9px;background:#f8f7fceb;color:var(--violet-ink);font-size:12px;font-weight:700;line-height:1.3;pointer-events:none;transition:background .2s var(--ease),color .2s var(--ease)}
+  .case-study-content :global(figure.architecture-diagram:hover .diagram-hint),.case-study-content :global(figure.architecture-diagram:focus-within .diagram-hint){background:var(--ink);border-color:var(--ink);color:white}
   .case-study-content :global(figure.architecture-diagram figcaption){margin-top:12px;color:var(--ink-2);font-size:.92rem;line-height:1.5;text-align:center}
+  .diagram-dialog{width:min(1120px,94vw);max-width:none;max-height:92dvh;margin:auto;padding:0;border:1px solid var(--line);border-radius:18px;background:white;color:var(--ink);box-shadow:0 28px 64px -20px #18181b73;overflow:hidden}
+  .diagram-dialog[open]{display:flex;flex-direction:column}
+  .diagram-dialog:modal{overscroll-behavior:contain}
+  .diagram-dialog::backdrop{overflow:hidden;overscroll-behavior:contain;background:rgb(24 24 27 / .65);backdrop-filter:blur(3px)}
+  .diagram-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:#f8f7fc}
+  .diagram-dialog-header h2{margin:0;font-family:var(--display);font-size:1.1rem;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+  .diagram-dialog-close{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink);font:700 14px/1 var(--body);cursor:pointer}
+  .diagram-dialog-close:hover{background:var(--ink);border-color:var(--ink);color:white}
+  .diagram-dialog-close:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+  .diagram-flows{display:flex;flex-wrap:wrap;gap:8px;padding:10px 20px;border-bottom:1px solid var(--line);background:white}
+  .flow-chip{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:#f8f7fc;color:var(--ink);font:700 13px/1.2 var(--body);cursor:pointer;transition:background .18s var(--ease),border-color .18s var(--ease),color .18s var(--ease)}
+  .flow-chip:hover{border-color:var(--violet-ink);color:var(--violet-ink)}
+  .flow-chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:white}
+  .flow-chip:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
+  .diagram-dialog-body{flex:1;min-height:0;overflow:auto;padding:16px 20px;background:white;-webkit-overflow-scrolling:touch}
+  .diagram-dialog-body :global(img),.diagram-dialog-body :global(svg.interactive-svg){display:block;width:100%;height:auto}
+  .diagram-dialog-body :global(svg.interactive-svg){max-height:54dvh;width:auto;max-width:100%;margin-inline:auto}
+  .diagram-dialog-body :global(svg.interactive-svg [data-node]){cursor:pointer;transition:opacity .2s var(--ease)}
+  .diagram-dialog-body :global(svg.interactive-svg [data-edge]){transition:opacity .2s var(--ease)}
+  .diagram-dialog-body :global(svg.interactive-svg [data-node].is-dimmed){opacity:.26}
+  .diagram-dialog-body :global(svg.interactive-svg [data-node].is-dimmed:hover),.diagram-dialog-body :global(svg.interactive-svg [data-node].is-dimmed:focus-visible){opacity:.85}
+  .diagram-dialog-body :global(svg.interactive-svg [data-edge].is-dimmed){opacity:.18}
+  .diagram-dialog-body :global(svg.interactive-svg [data-node]:hover > rect:first-of-type),.diagram-dialog-body :global(svg.interactive-svg [data-node].is-active > rect:first-of-type){stroke:var(--violet-ink);stroke-width:2.5}
+  .diagram-dialog-body :global(svg.interactive-svg [data-node].is-selected > rect:first-of-type){stroke:var(--violet-ink);stroke-width:3}
+  .diagram-dialog-body :global(svg.interactive-svg [data-node]:focus:not(:focus-visible)){outline:none}
+  .diagram-dialog-body :global(svg.interactive-svg [data-node]:focus-visible){outline:3px solid var(--violet);outline-offset:3px}
+  .diagram-dialog-body :global(svg.interactive-svg [data-node]:focus-visible > rect:first-of-type){stroke:var(--violet);stroke-width:3.5}
+  .diagram-dialog-body :global(svg.interactive-svg [data-edge].is-active line){stroke-width:2.8}
+  .diagram-inspector{padding:14px 20px 16px;border-top:1px solid var(--line);background:#f8f7fc;color:var(--ink-2);font-size:.92rem;line-height:1.5}
+  .diagram-inspector :global(.inspector-hint){margin:0;text-align:center;color:var(--ink-2)}
+  .diagram-inspector :global(.inspector-head){display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .diagram-inspector :global(.inspector-head h3){margin:0;font-family:var(--display);font-size:1.05rem;font-weight:800;color:var(--ink)}
+  .diagram-inspector :global(.inspector-summary){margin:0 0 10px;color:var(--ink-2)}
+  .diagram-inspector :global(.inspector-trail){display:flex;flex-wrap:wrap;gap:6px}
+  .diagram-inspector :global(.trail-chip){padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--violet-ink);font:700 12.5px/1.2 var(--body);cursor:pointer}
+  .diagram-inspector :global(.trail-chip:hover){background:#f1effc;border-color:var(--violet-ink)}
+  .diagram-inspector :global(.trail-chip:focus-visible){outline:3px solid var(--violet);outline-offset:2px}
+  .diagram-inspector :global(.inspector-grid){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px;margin:0}
+  .diagram-inspector :global(.inspector-grid dt){margin:0 0 3px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--violet-ink)}
+  .diagram-inspector :global(.inspector-grid dd){margin:0;color:var(--ink-2);font-size:.88rem;line-height:1.45}
   .gallery{max-width:70ch;margin:0 auto 64px}.gallery h2{font-family:var(--display);color:var(--ink);font-size:2rem;font-weight:800;letter-spacing:-.02em;margin-bottom:24px}
   .gallery figure{margin:0 0 32px}.gallery img{display:block;width:auto;max-width:100%;height:auto;max-height:720px;margin-inline:auto;border:8px solid white;border-radius:18px;box-shadow:0 18px 36px -18px #18181b59}.gallery figcaption{margin-top:12px;text-align:center;color:var(--ink-2);font-size:.95rem;line-height:1.5}
   .closing-actions{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
   .closing{max-width:70ch;margin:0 auto;padding:32px;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59}.closing h2{font-family:var(--display);font-size:2rem;font-weight:800}.closing p{margin:8px 0 20px;color:var(--ink-2)}.back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-underline-offset:4px}
-  @media(max-width:760px){.lead{grid-template-columns:minmax(0,1fr);padding:24px;gap:28px}.image{transform:rotate(1deg)}.case-study-content :global(figure.architecture-diagram){padding:12px}.case-study-content :global(figure.architecture-diagram .diagram-scroll img){min-width:680px;width:680px}.closing{padding:24px}}
-  @media(prefers-reduced-motion:reduce){.image{transition:none}.lead:hover .image,.lead:focus-within .image{transform:none}}
+  @media(max-width:760px){.lead{grid-template-columns:minmax(0,1fr);padding:24px;gap:28px}.image{transform:rotate(1deg)}.case-study-content :global(figure.architecture-diagram){padding:12px}.case-study-content :global(figure.architecture-diagram .diagram-scroll .diagram-trigger){width:max-content}.case-study-content :global(figure.architecture-diagram .diagram-scroll img){min-width:680px;width:680px}.diagram-dialog{width:96vw;max-height:92dvh}.diagram-flows{padding:10px 12px}.diagram-dialog-body{padding:12px}.diagram-dialog-body :global(img),.diagram-dialog-body :global(svg.interactive-svg){min-width:760px;width:760px;max-height:none;max-width:none}.diagram-inspector{padding:12px;max-height:36dvh;overflow-y:auto}.diagram-inspector :global(.inspector-grid){grid-template-columns:minmax(0,1fr);gap:10px}.closing{padding:24px}}
+  @media(prefers-reduced-motion:reduce){.image,.case-study-content :global(figure.architecture-diagram .diagram-hint),.flow-chip,.diagram-dialog-body :global(svg.interactive-svg [data-node]),.diagram-dialog-body :global(svg.interactive-svg [data-edge]){transition:none}.lead:hover .image,.lead:focus-within .image{transform:none}}
 </style>
