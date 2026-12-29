@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 474" width="920" height="474" role="img" aria-labelledby="diagram-title diagram-desc">
+  <title id="diagram-title">Arquitectura y flujo crítico de reserva de TuHospedaje</title>
+  <desc id="diagram-desc">Diagrama de arquitectura de TuHospedaje: el navegador React 19 envía peticiones HTTPS a través de Caddy hacia Spring Boot 4, que aplica rate limiting, JWT con cookies httpOnly, CSRF y DemoModeFilter antes de consultar MariaDB con bloqueo FOR UPDATE sobre el alojamiento y tabla email_outbox en la misma transacción. Un worker asíncrono toma correos con FOR UPDATE SKIP LOCKED hacia SMTP opcional.</desc>
+
+  <defs>
+    <marker id="arrow-sync" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#4f3fe0" />
+    </marker>
+    <marker id="arrow-async" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#5b5b66" />
+    </marker>
+    <style>
+      .kicker { font: 700 11px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0.08em; fill: #4f3fe0; }
+      .title { font: 700 15px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+      .sub { font: 600 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #5b5b66; }
+      .sub-green { font: 600 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f5c3a; }
+      .body { font: 500 11.5px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #3f3f46; }
+      .body-sm { font: 500 10.8px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #3f3f46; }
+      .pill { font: 700 11px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+      .edge-sync { font: 700 10.5px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #4f3fe0; }
+      .edge-muted { font: 600 10.5px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #5b5b66; }
+      .note-strong { font: 700 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+    </style>
+  </defs>
+
+  <rect width="920" height="474" rx="14" fill="#ffffff" />
+
+  <!-- Header & legend -->
+  <text x="24" y="34" class="kicker">ARQUITECTURA Y FLUJO CRÍTICO DE RESERVA</text>
+  <line x1="604" y1="30" x2="634" y2="30" stroke="#4f3fe0" stroke-width="2" marker-end="url(#arrow-sync)" />
+  <text x="644" y="34" class="edge-muted">Síncrono</text>
+  <line x1="726" y1="30" x2="756" y2="30" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-async)" />
+  <text x="766" y="34" class="edge-muted">Asíncrono / opcional</text>
+
+  <!-- Row 1: Client -> Caddy -> Spring Boot -->
+  <g>
+    <rect x="24" y="54" width="210" height="142" rx="14" fill="#f1effc" stroke="#cfc7fa" stroke-width="1.5" />
+    <text x="40" y="80" class="title">React 19 + Vite</text>
+    <text x="40" y="99" class="sub">SPA · Huésped y Admin</text>
+    <text x="40" y="126" class="body">• Cookie httpOnly + XSRF-TOKEN</text>
+    <text x="40" y="146" class="body">• Renueva sesión solo ante 401</text>
+    <text x="40" y="166" class="body">• Consulta historial si hay corte</text>
+    <text x="40" y="184" class="body">  de red antes de reintentar</text>
+  </g>
+
+  <line x1="234" y1="125" x2="300" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#arrow-sync)" />
+  <text x="267" y="114" text-anchor="middle" class="edge-sync">HTTPS</text>
+  <text x="267" y="141" text-anchor="middle" class="edge-muted">/api/*</text>
+
+  <g>
+    <rect x="304" y="54" width="150" height="142" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="320" y="80" class="title">Caddy</text>
+    <text x="320" y="99" class="sub">Reverse proxy VPS</text>
+    <text x="320" y="126" class="body">• TLS automático</text>
+    <text x="320" y="146" class="body">• IP real del cliente</text>
+    <text x="320" y="166" class="body">• Backend solo en</text>
+    <text x="320" y="184" class="body">  red interna</text>
+  </g>
+
+  <line x1="454" y1="125" x2="510" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#arrow-sync)" />
+  <text x="482" y="114" text-anchor="middle" class="edge-sync">Docker</text>
+
+  <g>
+    <rect x="514" y="54" width="382" height="142" rx="14" fill="#e9fbed" stroke="#9be3b3" stroke-width="1.5" />
+    <text x="530" y="80" class="title">Spring Boot 4 · Java 17</text>
+    <text x="530" y="99" class="sub-green">Filtros de seguridad antes de tocar la base de datos</text>
+
+    <rect x="530" y="112" width="108" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="584" y="131" text-anchor="middle" class="pill">1. Rate Limit</text>
+
+    <rect x="648" y="112" width="116" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="706" y="131" text-anchor="middle" class="pill">2. JWT + CSRF</text>
+
+    <rect x="774" y="112" width="106" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="827" y="131" text-anchor="middle" class="pill">3. DemoFilter</text>
+
+    <text x="530" y="166" class="body">• Controller → Service → Repository (capas tipadas)</text>
+    <text x="530" y="184" class="body">• Frontera HTTP: 401 sin sesión · 403 permisos o CSRF</text>
+  </g>
+
+  <!-- Vertical connectors: Row 1 -> Row 2 -->
+  <line x1="600" y1="196" x2="600" y2="244" stroke="#4f3fe0" stroke-width="2" marker-end="url(#arrow-sync)" />
+  <text x="588" y="224" text-anchor="end" class="edge-sync">JPA · Transacción única</text>
+
+  <line x1="805" y1="196" x2="805" y2="244" stroke="#5b5b66" stroke-width="2" marker-end="url(#arrow-async)" />
+  <text x="815" y="224" class="edge-muted">Archivos</text>
+
+  <!-- Row 2: Worker Outbox <- MariaDB | Local Storage -->
+  <g>
+    <rect x="24" y="248" width="230" height="122" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="40" y="274" class="title">Worker Outbox</text>
+    <text x="40" y="293" class="sub">Despachador asíncrono</text>
+    <text x="40" y="318" class="body">• FOR UPDATE SKIP LOCKED</text>
+    <text x="40" y="338" class="body">• Lease 5 min + REQUIRES_NEW</text>
+    <text x="40" y="358" class="body">• Backoff 1m / 5m / 15m / 1h</text>
+  </g>
+
+  <line x1="304" y1="309" x2="258" y2="309" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-async)" />
+  <text x="281" y="297" text-anchor="middle" class="edge-muted">Poll</text>
+
+  <g>
+    <rect x="304" y="248" width="386" height="122" rx="14" fill="#fff4f0" stroke="#f5b8a7" stroke-width="1.5" />
+    <text x="320" y="274" class="title">MariaDB 10.11 + Flyway</text>
+    <text x="320" y="293" class="sub">Consistencia de reservas, sesiones y eventos pendientes</text>
+    <text x="320" y="318" class="body">• Lock FOR UPDATE en alojamiento padre (sin doble reserva)</text>
+    <text x="320" y="338" class="body">• @Version (409) en escrituras · lecturas lock-free</text>
+    <text x="320" y="358" class="body">• email_outbox en misma tx · refresh_token_families (HMAC)</text>
+  </g>
+
+  <g>
+    <rect x="714" y="248" width="182" height="122" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="730" y="274" class="title">Imágenes locales</text>
+    <text x="730" y="293" class="sub">Volumen + seed</text>
+    <text x="730" y="318" class="body">• 190 fotos canónicas</text>
+    <text x="730" y="338" class="body">• Magic bytes (≤ 5 MB)</text>
+    <text x="730" y="358" class="body">• Sin subidas en demo</text>
+  </g>
+
+  <!-- Row 3: SMTP + Demo mode summary -->
+  <line x1="139" y1="370" x2="139" y2="398" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-async)" />
+
+  <g>
+    <rect x="24" y="402" width="230" height="52" rx="12" fill="#f8f7fc" stroke="#d4d0e0" stroke-width="1.5" stroke-dasharray="5 4" />
+    <text x="40" y="424" class="note-strong">SMTP (opcional)</text>
+    <text x="40" y="442" class="body">Deshabilitado en la demo pública</text>
+  </g>
+
+  <g>
+    <rect x="304" y="402" width="592" height="52" rx="12" fill="#f8f7fc" stroke="#e7e5ee" stroke-width="1.5" />
+    <text x="320" y="424" class="note-strong">Límites activos en la demo pública (VPS)</text>
+    <text x="320" y="442" class="body-sm">1 clic · Admin solo lectura · Registro cerrado · 14 noches máx. · 20 cambios/min por IP · Reset 05:00 ART</text>
+  </g>
+</svg>

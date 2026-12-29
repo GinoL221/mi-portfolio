@@ -45,23 +45,44 @@ TuHospedaje es una aplicación web para descubrir y reservar alojamientos turís
 
 Es mi proyecto final integrador de Digital House. Después de completar el alcance académico seguí trabajando en lo que ocurre cuando algo sale mal: respuestas que se pierden, sesiones abiertas en varias pestañas y reservas simultáneas.
 
-El backend usa Java 17, Spring Boot 4, Spring Security con JWT, Flyway y MariaDB. El frontend está hecho con React 19 y Vite.
+## Arquitectura
 
-## Decisiones técnicas clave
+El sistema separa la interfaz en React 19 + Vite del backend en Spring Boot 4 (Java 17) sobre MariaDB 10.11 con migraciones versionadas en Flyway, detrás de Caddy con TLS automático en un VPS propio. Las rutas críticas de reserva y sesión resuelven consistencia en base de datos, mientras las tareas lentas como el envío de correo quedan fuera del camino de respuesta.
 
-- **Dos personas, las mismas fechas:** el calendario informa la disponibilidad, pero no la garantiza. Al reservar, el backend bloquea la fila del alojamiento (`SELECT … FOR UPDATE`) antes de buscar superposiciones, así que los intentos simultáneos se procesan de a uno. Una prueba de concurrencia lanza dos reservas superpuestas y exige que solo una quede confirmada.
-- **Una respuesta perdida no es un rechazo:** si la conexión se corta al reservar, la reserva puede haberse guardado igual. La interfaz la busca en el historial antes de permitir otro intento. Si no puede comprobarlo, lo dice en lugar de mostrar un error genérico.
-- **Reservar no depende del correo:** la reserva y el aviso pendiente se guardan en la misma transacción (*outbox*). Un proceso aparte envía los correos, por lo que una caída del servidor SMTP no impide reservar.
-- **Sesiones que se pueden revocar:** los *refresh tokens* rotan en cada uso y se agrupan por familia. Si se reutiliza uno ya consumido fuera del margen de reintento, se revoca la familia completa.
-- **Una demo que nace cerrada:** en modo demo, el servidor acepta solo las escrituras de una lista. El panel se puede recorrer completo, pero no modificar, y un endpoint nuevo queda bloqueado hasta que se lo habilite.
+<figure class="architecture-diagram">
+  <div class="diagram-scroll">
+    <img
+      src="/diagrams/tuhospedaje-arquitectura.svg"
+      alt="Diagrama de arquitectura de TuHospedaje: React 19 se comunica por HTTPS a través de Caddy con Spring Boot 4, que aplica rate limiting, autenticación JWT con cookies httpOnly, CSRF y DemoModeFilter antes de operar sobre MariaDB con bloqueo FOR UPDATE en el alojamiento y tabla email_outbox en la misma transacción; un worker asíncrono toma correos pendientes con FOR UPDATE SKIP LOCKED hacia SMTP opcional."
+      width="920"
+      height="474"
+      loading="lazy"
+    />
+  </div>
+  <figcaption>Flujo síncrono de reserva y seguridad frente al despacho asíncrono por outbox. <a href="/diagrams/tuhospedaje-arquitectura.svg">Abrir diagrama completo</a>.</figcaption>
+</figure>
+
+## Decisiones técnicas y tradeoffs
+
+- **Dos personas, las mismas fechas (locking pesimista sobre el alojamiento padre vs. solo `@Version`):** el calendario informa disponibilidad, pero no la garantiza. Al crear una reserva, el backend bloquea la fila del alojamiento (`SELECT … FOR UPDATE`) antes de verificar superposiciones, lo que serializa intentos simultáneos incluso cuando el alojamiento todavía no tiene reservas previas. Las búsquedas y consultas de disponibilidad siguen siendo *lock-free* (`NOT EXISTS` y transacciones de solo lectura). **Tradeoff:** se serializan escrituras concurrentes sobre un mismo alojamiento a cambio de garantizar cero reservas superpuestas sin bloquear las lecturas del catálogo.
+- **Una respuesta perdida no es un rechazo:** si la conexión se corta mientras se confirma una reserva o un inicio de sesión, el cambio puede haberse guardado igual. En lugar de mostrar un error genérico que empuje a duplicar intentos, la interfaz consulta el historial antes de habilitar otro envío y avisa explícitamente si no puede comprobarlo.
+- **Outbox transaccional en MariaDB vs. broker externo (RabbitMQ/Kafka):** la reserva y el registro en `email_outbox` se persisten en la misma transacción. Un despachador interno toma lotes con `FOR UPDATE SKIP LOCKED`, asigna un *lease* de 5 minutos, registra resultados en `REQUIRES_NEW` y aplica reintentos con *backoff* (`1m / 5m / 15m / 1h`). **Tradeoff:** evita operar un broker adicional en esta escala y desacopla la reserva de SMTP, aceptando semántica *at-least-once* si el proceso cae entre el envío y la confirmación.
+- **Refresh tokens por familia y frontera `401`/`403`:** los *access* y *refresh tokens* viajan en cookies `httpOnly` (con protección CSRF para SPA), los *refresh* se almacenan con hash HMAC, rotan por generación e incluyen una ventana de reintento idempotente (`retryGrace`) para pestañas concurrentes. La detección de reuso corre antes del límite de frecuencia por familia para que un `429` nunca oculte un robo de token, y toda ruta protegida sin sesión responde `401` (reservando `403` para permisos o CSRF) para que el cliente renueve automáticamente. **Tradeoff:** el refresh consulta y bloquea estado en base de datos, perdiendo statelessness puro a cambio de revocación inmediata por familia.
+- **Una demo pública que nace cerrada (`DemoModeFilter`):** en modo demo, el servidor usa una lista blanca de escrituras permitidas: el panel de administración se recorre completo en modo de solo lectura y cualquier endpoint nuevo nace bloqueado hasta habilitarlo explícitamente. **Tradeoff:** evita mantener un fork paralelo de la aplicación, aceptando que los cambios de las cuentas compartidas son visibles para otros visitantes hasta el reinicio nocturno.
+
+## Qué cambiaría si creciera 10x
+
+- **Rate limiting distribuido:** migrar los contadores en memoria (`ConcurrentHashMap`) a Redis para compartir cuotas por IP, correo y familia de sesión entre múltiples réplicas del backend.
+- **Almacenamiento de imágenes y CDN:** mover `/uploads` del volumen local a almacenamiento de objetos (S3/R2) detrás de CDN para que el backend quede completamente *stateless* al escalar horizontalmente.
+- **Observabilidad y desacople del outbox:** sumar métricas y trazas estructuradas sobre latencia de bloqueos y reintentos del outbox, y extraer el despachador a un worker o cola dedicada solo si el volumen de correos compite con las reservas en MariaDB.
 
 ## Resultados
 
-La ejecución de CI del 24 de diciembre de 2026 sobre `main` terminó sin fallas:
+La ejecución de CI del 29 de diciembre de 2026 sobre `main` (`51dcf73`) terminó sin fallas:
 
-- **Backend:** 942 pruebas, una de ellas omitida.
-- **Frontend:** 1168 pruebas con Vitest.
-- **Recorridos en navegador:** 309 ejecuciones aprobadas y 2 omitidas con Playwright, repartidas entre Chromium, Firefox y las versiones móviles de Chromium y WebKit.
+- **Backend:** 952 pruebas, una de ellas omitida.
+- **Frontend:** 1179 pruebas con Vitest (más 17 pruebas de los scripts de ejecución E2E).
+- **Recorridos en navegador:** 313 ejecuciones aprobadas y 2 omitidas con Playwright, repartidas entre Chromium, Firefox y las versiones móviles de Chromium y WebKit.
 
 Son mediciones propias y cuentan pruebas, no cobertura.
 
@@ -80,7 +101,7 @@ También se puede levantar en una computadora propia con Docker Compose. Los pas
 
 ## Limitaciones
 
-- La demo pública no permite crear cuentas, limita cada estadía a 14 noches y queda fuera de servicio alrededor de un minuto durante el reinicio diario.
+- La demo pública tiene el registro cerrado, no permite subida de imágenes, limita cada estadía a 14 noches, aplica un tope de 20 cambios por minuto por IP y se reinicia automáticamente cada noche a las 05:00 ART (alrededor de un minuto fuera de servicio).
 - No procesa pagos. Las tarifas y las reservas de la demo son ficticias.
 - El panel de administración está pensado solo para escritorio.
 - El envío de correos necesita un servidor SMTP configurado; la demo no envía correos.

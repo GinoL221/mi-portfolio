@@ -129,6 +129,24 @@ test("the TuHospedaje case study explains concurrency, the shared public demo, t
   assert.doesNotMatch(home + page, /\b(tenés|podés|hacés|mirá|entrás|probás|querés|pegás|subís)\b/i);
 });
 
+test("the TuHospedaje case study includes the SVG architecture diagram, scaling tradeoffs and updated demo limits", () => {
+  const page = readFileSync("dist/projects/tuhospedaje/index.html", "utf8");
+  assert.ok(existsSync("dist/diagrams/tuhospedaje-arquitectura.svg"));
+  assert.match(page, /<figure\b[^>]*class="architecture-diagram"/);
+  assert.match(page, /src="\/diagrams\/tuhospedaje-arquitectura\.svg"/);
+  assert.match(page, /href="\/diagrams\/tuhospedaje-arquitectura\.svg"/);
+  assert.match(page, /<h2\b[^>]*>Arquitectura<\/h2>/);
+  assert.match(page, /<h2\b[^>]*>Qué cambiaría si creciera 10x<\/h2>/);
+  assert.match(page, /401/);
+  assert.match(page, /SKIP LOCKED/);
+  assert.match(page, /20 cambios/);
+  assert.match(page, /05:00 ART/);
+  assert.match(page, /subida de imágenes/);
+  assert.match(page, /952/);
+  assert.match(page, /1179/);
+  assert.match(page, /313/);
+});
+
 test("the portfolio replaces Movies App with CineRadar and omits Spotify Clone and Mercado Liebre", () => {
   assert.doesNotMatch(home, /Movies App|Spotify Clone|Spotify-clon|Mercado Liebre|Mercado_Liebre/i);
   const cineradar = articles.find((item) => item.includes("CineRadar"));

@@ -64,6 +64,16 @@ test("TuHospedaje case study links its live demo, code and captioned gallery", a
   await expect(page.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://tuhospedaje.ginolencina.com.ar");
   await expect(page.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/TuHospedaje");
   await expect(page.locator(".case-study-content h2").first()).toBeVisible();
+  const diagram = page.locator("figure.architecture-diagram");
+  await expect(diagram).toBeVisible();
+  const diagramImg = diagram.locator("img");
+  await expect(diagramImg).toBeVisible();
+  await expect(diagramImg).toHaveAttribute("src", "/diagrams/tuhospedaje-arquitectura.svg");
+  expect((await diagramImg.getAttribute("alt"))?.length).toBeGreaterThan(40);
+  expect(await diagramImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  expect((await diagramImg.boundingBox())!.width).toBeGreaterThanOrEqual(600);
+  await expect(diagram.locator("figcaption")).toBeVisible();
+  await expect(diagram.locator('figcaption a[href="/diagrams/tuhospedaje-arquitectura.svg"]')).toBeVisible();
   const gallery = page.getByRole("region", { name: "Capturas" });
   const figures = gallery.locator("figure");
   await expect(figures).toHaveCount(4);
