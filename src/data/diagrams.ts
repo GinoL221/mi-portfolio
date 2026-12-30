@@ -290,4 +290,93 @@ export const ARCHITECTURE_DIAGRAMS: Record<string, ArchitectureDiagramData> = {
       },
     ],
   },
+  cineradar: {
+    svgFile: "cineradar-arquitectura.svg",
+    title: "Arquitectura de CineRadar",
+    hint: "Selecciona un recorrido arriba o haz clic en cualquier componente para ver cómo resuelve concurrencia en cliente, estado local y límites de una SPA sin backend.",
+    nodes: {
+      router: {
+        title: "React 19 + React Router v8",
+        role: "Enruta /, /pelicula/:id y /coleccion manteniendo búsqueda y filtros sincronizados en query params (q, genre, year, rating, sort, discover=1) con restauración de scroll.",
+        why: "Usar la URL como fuente de verdad vuelve compartibles las búsquedas y conserva filtros al volver desde una ficha; el ErrorBoundary raíz evita pantallas en blanco ante errores inesperados.",
+        failure: "En Netlify, public/_redirects resuelve recargas directas en /pelicula/:id y /coleccion; si ocurre un fallo de renderizado, ErrorBoundary muestra una recuperación controlada.",
+        edges: ["router-catalog", "router-store"],
+      },
+      catalog: {
+        title: "Catálogo y control de concurrencia",
+        role: "Coordina filas de descubrimiento, búsqueda con debounce de 300 ms (o Enter inmediato), contador de generación y AbortController para peticiones de metadatos.",
+        why: "Separar debounce (menos tráfico), contador de generación (descartar respuestas tardías fuera de orden) y AbortController (cancelar trabajo en vuelo) evita race conditions al escribir o cambiar de película rápido.",
+        failure: "Si una respuesta o error llega fuera de orden para una búsqueda anterior, el contador de generación lo descarta sin pisar los resultados vigentes.",
+        edges: ["router-catalog", "catalog-tmdb"],
+      },
+      tmdb: {
+        title: "TMDB API v3 (+ JustWatch)",
+        role: "Única fuente externa para catálogo, créditos, recomendaciones, tráilers bilingües (include_video_language con es-MX,es-AR) y disponibilidad watch/providers.",
+        why: "Se evaluaron y descartaron OMDb, Trakt, Watchmode, YouTube Data API y Wikidata para no duplicar datos, sumar claves en cliente ni exigir OAuth.",
+        failure: "La disponibilidad de streaming depende exclusivamente de lo que reporte JustWatch vía TMDB para el país elegido; ante error de red se muestra estado recuperable sin romper la colección local.",
+        edges: ["catalog-tmdb", "tmdb-quickview"],
+      },
+      store: {
+        title: "useCollection + collectionStore (v1)",
+        role: "Store normalizado (moviesById, entriesById, lists) que gestiona Quiero ver, Vistas, Favoritas, puntuación (1–10), notas y listas personalizadas.",
+        why: "Persiste en localStorage de forma síncrona dentro de cada mutación para evitar pérdidas frente a efectos pasivos en React 19, imponiendo que puntuar una película la marca como Vista y la retira de Quiero ver.",
+        failure: "Al importar respaldos JSON o leer datos corruptos, el store valida el esquema y ofrece modo Fusionar por defecto para evitar sobrescribir la colección por accidente.",
+        edges: ["router-store", "store-local"],
+      },
+      local: {
+        title: "localStorage + respaldo JSON",
+        role: "Guarda cineRadarCollection, país elegido y notas personales con auto-guardado tras 400 ms (con volcado al perder foco o cambiar de película) y migración desde cineRadarFavorites.",
+        why: "Evita cuentas, backend y costos de servidor manteniendo portabilidad manual mediante exportación e importación JSON.",
+        failure: "Vive acotado al navegador (~5 MB de cuota) y no sincroniza entre dispositivos ni pestañas automáticamente; el respaldo JSON mitiga pérdidas al limpiar el navegador.",
+        edges: ["store-local"],
+      },
+      quickview: {
+        title: "Vista rápida (<dialog>) y Ficha completa",
+        role: "Permite inspeccionar películas sobre el catálogo sin perder scroll ni filtros, ver tráilers en idioma original y español latino, y pasar a la ficha completa de tres zonas.",
+        why: "Usar <dialog> nativo entrega foco y cierre por teclado sin librerías; pasar es-MX,es-AR explícito evita que TMDB devuelva solo español de España (es-ES).",
+        failure: "Si se cierra la vista rápida o se abre otra película antes de completar la carga, AbortController cancela los metadatos anteriores para evitar actualizaciones cruzadas.",
+        edges: ["tmdb-quickview"],
+      },
+      hosting: {
+        title: "Netlify SPA + 33 pruebas Playwright",
+        role: "Sirve el bundle de Vite 6 con public/_redirects y cabeceras de seguridad HTTP; tests/search.spec.js valida 33 escenarios con TMDB simulado.",
+        why: "Simular TMDB en Playwright vuelve deterministas las pruebas de condiciones de carrera, debounce, deep links, migración y respaldo JSON sin depender de red externa.",
+        failure: "Las pruebas simulan respuestas de TMDB, por lo que no detectan cambios de contrato del servicio remoto en tiempo real.",
+        edges: ["router-catalog"],
+      },
+      limits: {
+        title: "Frontera explícita de SPA sin backend",
+        role: "Declara conscientemente qué queda fuera: sin cuentas, sin sincronización cloud, sin reseñas de comunidad y con clave de cliente hacia TMDB.",
+        why: "Mantener el alcance en una SPA pura elimina infraestructura innecesaria hoy y deja claro en qué punto introducir un proxy/BFF.",
+        failure: "Si creciera el tráfico o hiciera falta ocultar la API key y cachear respuestas compartidas, el siguiente paso natural es un proxy ligero en el borde.",
+        edges: ["catalog-tmdb"],
+      },
+    },
+    flows: [
+      {
+        id: "busqueda",
+        label: "1. Búsqueda sin carreras",
+        summary:
+          "La URL guarda q, genre, year, rating y sort. Al buscar se aplica debounce de 300 ms y un contador de generación descarta respuestas tardías; en vista rápida y ficha completa, AbortController cancela peticiones obsoletas de TMDB.",
+        nodes: ["router", "catalog", "tmdb", "quickview"],
+        edges: ["router-catalog", "catalog-tmdb", "tmdb-quickview"],
+      },
+      {
+        id: "coleccion",
+        label: "2. Colección local y respaldo",
+        summary:
+          "useCollection actualiza el store normalizado v1 y persiste de forma síncrona en localStorage (evitando pérdidas con efectos en React 19), migra favoritos previos, auto-guarda notas a los 400 ms y exporta/importa JSON en modo Fusionar o Reemplazar.",
+        nodes: ["router", "store", "local", "limits"],
+        edges: ["router-store", "store-local"],
+      },
+      {
+        id: "fuente",
+        label: "3. Única fuente y resiliencia",
+        summary:
+          "Todo el catálogo, tráilers es-MX/es-AR y proveedores por país salen de TMDB v3 (tras descartar cinco APIs redundantes). ErrorBoundary raíz, cabeceras de seguridad, _redirects y 33 pruebas Playwright con TMDB simulado cubren fallos y rutas.",
+        nodes: ["router", "tmdb", "quickview", "hosting", "limits"],
+        edges: ["catalog-tmdb", "tmdb-quickview"],
+      },
+    ],
+  },
 };

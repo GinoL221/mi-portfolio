@@ -176,6 +176,21 @@ test("the CineRadar case study explains TMDB, quick view, watch providers, local
   assert.doesNotMatch(home + cineRadarCaseStudy, /\b(tenés|podés|hacés|mirá|entrás|probás|querés|pegás|subís)\b/i);
 });
 
+test("the CineRadar case study includes the interactive SVG architecture diagram, decision table and 10x scaling notes", () => {
+  assert.ok(existsSync("dist/diagrams/cineradar-arquitectura.svg"));
+  assert.doesNotMatch(readFileSync("dist/diagrams/cineradar-arquitectura.svg", "utf8"), /class="kicker"/);
+  assert.match(cineRadarCaseStudy, /<figure\b[^>]*class="architecture-diagram"/);
+  assert.match(cineRadarCaseStudy, /src="\/diagrams\/cineradar-arquitectura\.svg"/);
+  assert.match(cineRadarCaseStudy, /id="diagram-svg-template"/);
+  assert.match(cineRadarCaseStudy, /id="diagram-data"/);
+  assert.match(cineRadarCaseStudy, /<h2\b[^>]*>Arquitectura<\/h2>/);
+  assert.match(cineRadarCaseStudy, /<th\b[^>]*>Por qué se eligió<\/th>/);
+  assert.match(cineRadarCaseStudy, /<th\b[^>]*>Tradeoff aceptado<\/th>/);
+  assert.match(cineRadarCaseStudy, /<h2\b[^>]*>Qué cambiaría si creciera 10x<\/h2>/);
+  assert.match(cineRadarCaseStudy, /AbortController/);
+  assert.match(cineRadarCaseStudy, /ErrorBoundary/);
+});
+
 test("Mundo-3D appears in secondary projects with case study, live demo and repo links", () => {
   const secondary = home.split('aria-label="Otros proyectos"')[1];
   assert.ok(secondary);
