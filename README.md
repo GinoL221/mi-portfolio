@@ -12,9 +12,33 @@ En él vas a encontrar una selección de mis proyectos destacados, mi perfil pro
 
 ## 🛠️ Tecnologías utilizadas
 
-- ⚡ [Astro](https://astro.build/) — Framework estático rápido y flexible  
-- 🎨 [Tailwind CSS](https://tailwindcss.com/) — Estilos utilitarios y responsive  
+- ⚡ [Astro 7](https://astro.build/) — Generación estática (SSG) con colecciones tipadas vía `astro/zod`
+- 🎨 [Tailwind CSS 4](https://tailwindcss.com/) — Estilos utilitarios y tokens de diseño
+- 🧪 [Playwright](https://playwright.dev/) + `axe-core` — Pruebas E2E, contraste, foco de teclado y verificación de contenido
 - ☁️ Despliegue en [Netlify](https://www.netlify.com/)
+
+## Arquitectura y decisiones de diseño
+
+El sitio funciona como un **pipeline estático con una única fuente de datos**: la información del perfil, los cinco casos de estudio y las propuestas se validan en compilación con `astro/zod` (`src/content.config.ts`) y alimentan simultáneamente la portada, las páginas de cada proyecto, el CV web (`/cv`), el PDF descargable (`npm run cv:pdf`) y el resumen para crawlers (`llms.txt`).
+
+```mermaid
+flowchart LR
+  Data["Datos y colecciones (src/data + src/content + Zod)"] --> Sync["propuestas:sync (fail-closed en Netlify)"]
+  Sync --> Build["Astro 7 SSG (dist/ estático)"]
+  Build --> Public["Portada + 5 casos (SVG interactivo + galería modal)"]
+  Build --> CvWeb["/cv y /para/slug/cv (noindex + fuera de sitemap)"]
+  CvWeb --> Pdf["Chromium PDF + guardia SHA-256 (cv:pdf / cv:local)"]
+  Build --> Verify["CI: astro check + Playwright E2E + test:content"]
+  Verify --> Deploy["Netlify CDN (public/_headers)"]
+```
+
+| Decisión | Por qué se eligió | Tradeoff aceptado |
+| --- | --- | --- |
+| **Astro 7 estático sin servidor en producción** | Cero costo de cómputo, carga rápida y JavaScript acotado solo a interacciones puntuales (`<dialog>` para diagramas y capturas, y el abanico de tarjetas). | Cualquier cambio de contenido o CV exige recompilar y desplegar. |
+| **Una sola fuente de verdad para sitio y CV PDF** | `CvDocument.astro` consume los mismos datos que la portada; `tests/portfolio-content.test.mjs` compara el hash SHA-256 del texto del PDF contra `/cv` para evitar PDFs desactualizados en `public/`. | Regenerar el PDF requiere correr Chromium localmente (`npm run cv:pdf`) tras editar perfil o frontmatter. |
+| **Divulgación progresiva en tres capas** | Portada y CV priorizan lectura rápida (reclutamiento); cada caso de estudio profundiza con diagrama interactivo, tabla de tradeoffs y evolución a 10x; los repositorios muestran código y CI. | Mantiene la portada breve a costa de mover el detalle de arquitectura un clic adentro. |
+| **Controles nativos (`<dialog closedby="any">`, SVG inline)** | Evita librerías externas para modales, recorridos guiados y lightbox de capturas, conservando foco, cierre por teclado (`Esc`) y contraste verificado con `axe-core`. | Requiere un respaldo liviano de clic exterior para navegadores sin soporte nativo de `closedby` (Safari). |
+| **Propuestas privadas en repo separado con sync fail-closed** | Deja los datos de postulaciones fuera del repo público y hace fallar el build en Netlify si falta `PROPOSALS_REPO_TOKEN`, evitando publicar el sitio incompleto. | Exige rotar el token fine-grained al expirar y coordinar dos repositorios al publicar propuestas online. |
 
 ## Pruebas en navegador
 
