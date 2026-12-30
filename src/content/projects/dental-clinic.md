@@ -25,7 +25,7 @@ metrics:
 
 ## Qué es y cómo probarlo
 
-Dental Clinic es una aplicación web full-stack para administrar la operación diaria de una clínica odontológica: alta y edición de pacientes, gestión de odontólogos y especialidades, reserva de turnos con máquina de estados, filtros con paginación y un dashboard analítico con exportación CSV.
+Dental Clinic es una aplicación web full-stack para administrar la operación diaria de una clínica odontológica: alta y edición de pacientes, gestión de odontólogos y especialidades, reserva de turnos con máquina de estados, filtros con paginación y un dashboard analítico con exportación CSV de los próximos turnos.
 
 La demo pública está desplegada en mi VPS en [dental-clinic.ginolencina.com.ar](https://dental-clinic.ginolencina.com.ar) con tres cuentas demo listas para explorar cada perfil:
 
@@ -35,23 +35,40 @@ La demo pública está desplegada en mi VPS en [dental-clinic.ginolencina.com.ar
 | `DENTIST` | `maria.gonzalez@dentalclinic.com` | `maria123` | Agenda propia, turnos y perfil propio |
 | `PATIENT` | `juan.perez@email.com` | `juan123` | Reserva y consulta de sus propios turnos |
 
-En modo demo (`APP_DEMO_ENABLED=true`), `DemoModePolicy` protege estas tres cuentas compartidas contra borrado o cambio de clave, mientras que una tarea programada diaria (`APP_DEMO_RESET_ENABLED=true`) restaura los datos iniciales para que la demostración se mantenga limpia.
+En modo demo (`APP_DEMO_ENABLED=true`), `DemoModePolicy` protege estas tres cuentas compartidas contra borrado, cambio de clave y revocación cruzada al cerrar sesión, mientras que `DemoResetScheduler` (`APP_DEMO_RESET_ENABLED=true`) restaura los datos iniciales cada día.
 
-## Arquitectura y decisiones técnicas
+## Arquitectura
 
-- **Backend en Java 21 y Spring Boot 4.1:** arquitectura en capas (`controllers → services → repositories`), Spring Security 7 con `@PreAuthorize` por rol, Hibernate 7 sobre **MySQL + Flyway** (`V1`–`V5` en el VPS, H2 en memoria en desarrollo y tests), caché del dashboard y rate limiting con Caffeine, Swagger deshabilitado en `prod` y contrato de errores unificado (`ErrorResponse` + `fieldErrors`) en `camelCase` puro.
-- **Frontend BFF en SvelteKit 2 + Svelte 5:** aplicación desacoplada con Vite 8 y `adapter-node` que resuelve las llamadas al backend desde el servidor (`apiFetch` en `+page.server.js` y `hooks.server.js`), sin exponer la API directamente al navegador ni depender de CDNs externos para Bootstrap o íconos.
+El navegador nunca habla directamente con Spring Boot ni almacena tokens: **SvelteKit 3** (`adapter-node`) actúa como BFF server-side detrás de Caddy, mantiene el JWT en cookies `httpOnly` y concentra la validación de sesión en `hooks.server.js` contra la API interna en Docker.
 
-## Seguridad y endurecimiento
+<figure class="architecture-diagram">
+  <div class="diagram-scroll">
+    <img src="/diagrams/dental-clinic-arquitectura.svg" alt="Diagrama de arquitectura de Dental Clinic: Svelte 5 en el navegador hacia Caddy y SvelteKit 3 BFF con cookie httpOnly, API interna Spring Boot 4.1 con rate limiting, tokenVersion y RBAC/IDOR, servicios con Caffeine, MySQL con Flyway V1 a V5, DemoModePolicy y CI multicapa." width="920" height="474" loading="lazy" />
+  </div>
+  <figcaption>Flujo BFF server-side, cadena de seguridad por rol/pertenencia y operación en VPS sin exponer puertos internos.</figcaption>
+</figure>
 
-- **Sesión JWT sin `localStorage`:** tras `POST /api/auth/login`, el servidor BFF de SvelteKit guarda el token en una cookie `httpOnly` (`SameSite=Lax`, `Secure` bajo HTTPS) y valida la sesión en `hooks.server.js` contra `/api/auth/me`. Incluye revocación por `tokenVersion`, validación fail-fast de `JWT_SECRET` (mínimo 32 bytes en Base64), generación de claves temporales de 14 caracteres con `mustChangePassword` y rate limiting por IP (`429` + `Retry-After`) en autenticación.
-- **De contrato implícito a contrato tipado:** en una auditoría inicial se detectó y eliminó un `eval()` sobre HTML devuelto por el servidor en el flujo de login, reemplazándolo por respuestas JSON estructuradas. También se mitigó XSS en el renderizado de listados (`createElement`/`textContent`) y se reforzaron controles de pertenencia y rol contra IDOR en los endpoints de pacientes, odontólogos y citas.
+## Decisiones técnicas y tradeoffs
+
+| Decisión | Por qué se eligió | Tradeoff aceptado |
+| --- | --- | --- |
+| **SvelteKit 3 como BFF con cookie `httpOnly`** | Mantiene el JWT fuera de `localStorage`, oculta Spring Boot en red Docker interna (`apiFetch` en `+page.server.js`) y valida la sesión en `hooks.server.js` (`/api/auth/me`) con degradación `503` preservando cookies ante caídas del backend. | Suma un salto server-side en Node (`adapter-node`) en cada petición protegida y requiere reenviar la IP real autenticada (`X-BFF-Auth` + `X-Client-IP`) para el rate limiting. |
+| **Revocación JWT por `tokenVersion` en MySQL** | Permite invalidar sesiones previas al cambiar clave o cerrar sesión sin operar Redis en el VPS. | Exige validar el usuario contra `/api/auth/me` en el BFF en lugar de confiar solo en la firma stateless del token. |
+| **Caché del dashboard y rate limiting con Caffeine** | Resuelve la lectura agregada del dashboard y el freno por IP (`429` + `Retry-After`) en memoria sin sumar servicios extra a Docker Compose. | El estado vive por instancia; para escalar horizontalmente habría que mover ambos a un almacén compartido. |
+| **De `eval()` en login a contrato JSON tipado (`ErrorResponse`)** | Una auditoría inicial detectó y eliminó `eval()` sobre HTML devuelto por el servidor en el login; migrar a respuestas JSON unificadas en `camelCase` cerró esa superficie junto a controles XSS e IDOR por principal autenticado. | Requirió refactorizar formularios, manejo de errores y pruebas E2E para desacoplar completamente vista y API. |
+| **`DemoModePolicy` sobre cuentas compartidas** | Permite probar los 3 perfiles al instante protegiendo las cuentas demo contra borrado o cierres de sesión cruzados, con reset diario y backups `.sql.gz` (`0600`). | Los visitantes de la demo comparten el mismo estado hasta el reinicio diario, a diferencia del aislamiento por slot implementado en Mundo-3D. |
+
+## Qué cambiaría si creciera 10x
+
+- **Agendas individuales y concurrencia fuerte:** reemplazar la grilla horaria común actual por calendarios configurables por odontólogo (franjas, licencias y feriados) con bloqueo pesimista o restricción única compuesta en MySQL para evitar reservas simultáneas bajo carga real.
+- **Estado distribuido para múltiples réplicas:** mover `AuthRateLimitFilter` y la caché del dashboard de Caffeine en memoria a Redis, dejando las instancias de Spring Boot y SvelteKit BFF sin estado local.
+- **Operación clínica real y trazabilidad:** cerrar el registro abierto sin verificación, incorporar consentimiento explícito, cifrado y auditoría de acceso a datos clínicos, y ampliar la exportación CSV a rangos históricos paginados de forma asíncrona.
 
 ## Testing, CI y operación en mi VPS
 
-- **Suite multicapa automatizada:** más de 320 tests backend (`JUnit 5` + `MockMvc`), 200 tests unitarios de frontend (`Vitest`), 17 pruebas del runner de procesos y 49 E2E full-stack con `Playwright` en Chromium levantando Spring Boot, SvelteKit y base descartable reales. GitHub Actions ejecuta `Spotless`, `-Xlint:deprecation -Werror`, `Prettier`, `svelte-check`, `tsc`, builds Docker y la suite full-stack.
-- **Despliegue propio en VPS:** corre en contenedores con Docker Compose sin puertos internos expuestos al host detrás de `Caddy` con TLS automático, `HSTS` y `CSP` estricta, acompañado de backups diarios de MySQL por cron cifrados con `age` y copia externa verificada por SHA-256.
+- **Suite multicapa automatizada (`76785b4`):** CI en GitHub Actions ejecuta `Spotless`, `mvnw verify` con `Error Prone`, `NullAway`, `Checkstyle`, `JaCoCo` y 472 pruebas backend (`JUnit 5` + `MockMvc`), `npm audit`, `ESLint`, `Prettier`, `svelte-check`, `tsc`, `Vitest`, builds Docker, 118 pruebas E2E full-stack con `Playwright` (Chromium, Firefox y Mobile WebKit levantando Spring Boot, SvelteKit y H2 descartable reales) y `Gitleaks`.
+- **Despliegue propio en VPS:** corre en contenedores con Docker Compose sin puertos internos expuestos al host detrás de `Caddy` con TLS automático, `HSTS` y `CSP` estricta, acompañado de backups diarios de MySQL (`.sql.gz`, permisos `0600`) con copia externa.
 
 ## Alcance de la demo
 
-Es una demo pública para explorar los tres perfiles, no un sistema de una clínica real. No ingreses datos personales ni clínicos reales. Las cantidades de pruebas de la sección anterior son el recuento del repositorio al escribir este caso; no son una medición de cobertura.
+Es una demo pública para explorar los tres perfiles, no un sistema de una clínica real. No ingreses datos personales ni clínicos reales. El formulario de registro público solicita campos de ejemplo (como DNI y dirección) solo para probar el alta de pacientes: usa siempre valores ficticios. La disponibilidad se calcula sobre una grilla común según los turnos cargados (sin calendarios individuales por profesional) y la exportación CSV descarga los próximos turnos. Las cantidades de pruebas provienen del CI del commit verificado; no son una medición de cobertura.

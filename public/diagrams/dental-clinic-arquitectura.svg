@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 474" width="920" height="474" role="img" aria-labelledby="dc-diagram-title dc-diagram-desc">
+  <title id="dc-diagram-title">Arquitectura BFF y seguridad por capas de Dental Clinic</title>
+  <desc id="dc-diagram-desc">Diagrama de arquitectura de Dental Clinic: el navegador en Svelte 5 se comunica por HTTPS a través de Caddy con el servidor BFF en SvelteKit 3 (adapter-node), que guarda el JWT en cookie httpOnly y valida la sesión en hooks.server.js contra /api/auth/me preservando cookies ante degradación 503. El BFF invoca internamente a Spring Boot 4.1 con Java 21, que aplica rate limiting con X-BFF-Auth y X-Client-IP, revocación por tokenVersion, RBAC con controles de pertenencia y DemoModePolicy antes de operar sobre servicios con Caffeine y MySQL con Flyway V1–V5, respaldado por reset diario, backups cifrados y CI multicapa.</desc>
+
+  <defs>
+    <marker id="dc-arrow-sync" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#4f3fe0" />
+    </marker>
+    <marker id="dc-arrow-async" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#5b5b66" />
+    </marker>
+    <style>
+      .title { font: 700 15px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+      .sub { font: 600 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #5b5b66; }
+      .sub-green { font: 600 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f5c3a; }
+      .body { font: 500 11.5px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #3f3f46; }
+      .body-sm { font: 500 10.6px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #3f3f46; }
+      .pill { font: 700 10.6px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+      .edge-sync { font: 700 10.5px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #4f3fe0; }
+      .edge-muted { font: 600 10.5px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #5b5b66; }
+      .note-strong { font: 700 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+    </style>
+  </defs>
+
+  <rect width="920" height="474" rx="14" fill="#ffffff" />
+
+  <!-- Legend -->
+  <line x1="600" y1="30" x2="630" y2="30" stroke="#4f3fe0" stroke-width="2" marker-end="url(#dc-arrow-sync)" />
+  <text x="640" y="34" class="edge-muted">Principal</text>
+  <line x1="724" y1="30" x2="754" y2="30" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#dc-arrow-async)" />
+  <text x="764" y="34" class="edge-muted">Demo / operación</text>
+
+  <!-- Row 1: Browser -> Caddy + SvelteKit 3 BFF -> Spring Boot 4.1 -->
+  <g data-node="browser">
+    <rect x="24" y="54" width="206" height="142" rx="14" fill="#f1effc" stroke="#cfc7fa" stroke-width="1.5" />
+    <text x="40" y="80" class="title">Svelte 5 (Cliente)</text>
+    <text x="40" y="99" class="sub">0 tokens en localStorage</text>
+    <text x="40" y="126" class="body">• Sin llamada directa a API</text>
+    <text x="40" y="146" class="body">• Escape por defecto (XSS)</text>
+    <text x="40" y="166" class="body">• 3 roles: Admin · Od. · Pac.</text>
+    <text x="40" y="184" class="body">• Flujo mustChangePassword</text>
+  </g>
+
+  <g data-edge="browser-bff">
+    <line x1="230" y1="125" x2="272" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#dc-arrow-sync)" />
+    <text x="251" y="114" text-anchor="middle" class="edge-sync">HTTPS</text>
+    <text x="251" y="141" text-anchor="middle" class="edge-muted">Cookie</text>
+  </g>
+
+  <g data-node="bff">
+    <rect x="276" y="54" width="256" height="142" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="292" y="80" class="title">Caddy + SvelteKit 3 BFF</text>
+    <text x="292" y="99" class="sub">adapter-node · hooks.server.js</text>
+    <text x="292" y="126" class="body">• TLS automático, HSTS y CSP estricta</text>
+    <text x="292" y="146" class="body">• JWT en cookie httpOnly (SameSite=Lax)</text>
+    <text x="292" y="166" class="body">• Valida /api/auth/me → event.locals</text>
+    <text x="292" y="184" class="body">• Degradación 503 preservando cookies</text>
+  </g>
+
+  <g data-edge="bff-backend">
+    <line x1="532" y1="125" x2="582" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#dc-arrow-sync)" />
+    <text x="557" y="114" text-anchor="middle" class="edge-sync">Docker</text>
+    <text x="557" y="141" text-anchor="middle" class="edge-muted">apiFetch</text>
+  </g>
+
+  <g data-node="backend">
+    <rect x="586" y="54" width="310" height="142" rx="14" fill="#e9fbed" stroke="#9be3b3" stroke-width="1.5" />
+    <text x="602" y="80" class="title">Spring Boot 4.1 (Java 21)</text>
+    <text x="602" y="99" class="sub-green">Security 7 · API interna sin puerto público</text>
+
+    <rect x="602" y="112" width="88" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="646" y="131" text-anchor="middle" class="pill">1. Rate Limit</text>
+
+    <rect x="698" y="112" width="88" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="742" y="131" text-anchor="middle" class="pill">2. JWT + Ver.</text>
+
+    <rect x="794" y="112" width="86" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="837" y="131" text-anchor="middle" class="pill">3. RBAC/IDOR</text>
+
+    <text x="602" y="166" class="body">• X-BFF-Auth + X-Client-IP en auth</text>
+    <text x="602" y="184" class="body">• ErrorResponse único + DemoModePolicy</text>
+  </g>
+
+  <!-- Connectors Row 1 -> Row 2 -->
+  <g data-edge="backend-demo">
+    <path d="M 618 196 V 220 H 150 V 244" fill="none" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#dc-arrow-async)" />
+    <text x="348" y="214" text-anchor="middle" class="edge-muted">DemoModePolicy + ResetScheduler</text>
+  </g>
+
+  <g data-edge="backend-domain">
+    <path d="M 664 196 V 224 H 450 V 244" fill="none" stroke="#4f3fe0" stroke-width="2" marker-end="url(#dc-arrow-sync)" />
+    <text x="556" y="240" text-anchor="middle" class="edge-sync">Servicios y caché</text>
+  </g>
+
+  <!-- Row 2: Demo/Backups | Domain + Caffeine | MySQL + Flyway -->
+  <g data-node="demo">
+    <rect x="24" y="248" width="252" height="122" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="40" y="274" class="title">DemoMode y Backups</text>
+    <text x="40" y="293" class="sub">Operación diaria en VPS</text>
+    <text x="40" y="318" class="body">• Protege 3 cuentas compartidas</text>
+    <text x="40" y="338" class="body">• Reset diario opt-in (Scheduler)</text>
+    <text x="40" y="358" class="body">• Backups .sql.gz (0600) por cron</text>
+  </g>
+
+  <g data-node="domain">
+    <rect x="302" y="248" width="294" height="122" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="318" y="274" class="title">Turnos, Caché y Contratos</text>
+    <text x="318" y="293" class="sub">services → repositories · Caffeine</text>
+    <text x="318" y="318" class="body">• Máquina de estados + colisión horario</text>
+    <text x="318" y="338" class="body">• Snapshot de dashboard en Caffeine</text>
+    <text x="318" y="358" class="body">• Grilla común · CSV de próximos turnos</text>
+  </g>
+
+  <g data-edge="domain-db">
+    <line x1="596" y1="309" x2="634" y2="309" stroke="#4f3fe0" stroke-width="2" marker-end="url(#dc-arrow-sync)" />
+    <text x="615" y="297" text-anchor="middle" class="edge-sync">JPA</text>
+  </g>
+
+  <g data-node="db">
+    <rect x="638" y="248" width="258" height="122" rx="14" fill="#fff4f0" stroke="#f5b8a7" stroke-width="1.5" />
+    <text x="654" y="274" class="title">MySQL + Flyway (V1–V5)</text>
+    <text x="654" y="293" class="sub">Red Docker interna · H2 en tests</text>
+    <text x="654" y="318" class="body">• Migraciones V1–V5 versionadas</text>
+    <text x="654" y="338" class="body">• tokenVersion para revocar JWT</text>
+    <text x="654" y="358" class="body">• Sin puertos expuestos al host</text>
+  </g>
+
+  <!-- Row 3: CI + Security hardening -->
+  <g data-node="ci">
+    <rect x="24" y="402" width="424" height="52" rx="12" fill="#f8f7fc" stroke="#d4d0e0" stroke-width="1.5" stroke-dasharray="5 4" />
+    <text x="40" y="424" class="note-strong">CI multicapa en GitHub Actions</text>
+    <text x="40" y="442" class="body-sm">Spotless · Error Prone/NullAway · 472 backend · Vitest · 118 E2E</text>
+  </g>
+
+  <g data-node="security">
+    <rect x="472" y="402" width="424" height="52" rx="12" fill="#f8f7fc" stroke="#e7e5ee" stroke-width="1.5" />
+    <text x="488" y="424" class="note-strong">Endurecimiento incremental (sin sobreingeniería)</text>
+    <text x="488" y="442" class="body-sm">Eliminó eval() en login · XSS/IDOR · Swagger off en prod · Gitleaks</text>
+  </g>
+</svg>

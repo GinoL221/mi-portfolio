@@ -7,6 +7,21 @@ test("case study provides readable content and a return link", async ({ page }) 
   await expect(page.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/Dental-Clinic");
   await expect(page.locator(".case-study-content h2").first()).toBeVisible();
   await expect(page.locator(".case-study-content :not(pre) > code").first()).toBeVisible();
+  const diagram = page.locator("figure.architecture-diagram");
+  await expect(diagram).toBeVisible();
+  await diagram.getByRole("button", { name: /Ampliar diagrama/i }).click();
+  const dialog = page.locator("dialog.diagram-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("svg [data-node]")).toHaveCount(8);
+  const authFlow = dialog.getByRole("button", { name: /Sesión BFF sin localStorage/i });
+  await authFlow.click();
+  await expect(authFlow).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.locator(".diagram-inspector")).toContainText("httpOnly");
+  await dialog.locator('svg [data-node="backend"]').click();
+  await expect(dialog.locator(".diagram-inspector")).toContainText("Spring Boot 4.1");
+  await expect(dialog.locator(".diagram-inspector")).toContainText("Si falla");
+  await dialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(dialog).not.toBeVisible();
 });
 
 test("Clara case study links its demo and code", async ({ page }) => {

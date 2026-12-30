@@ -88,6 +88,27 @@ test("the case study explains the product, live demo roles and security hardenin
   assert.match(caseStudy, /eval\(\)/);
 });
 
+test("the Dental Clinic case study includes the interactive SVG architecture diagram, decision table and 10x scaling notes", () => {
+  const diagramPath = "dist/diagrams/dental-clinic-arquitectura.svg";
+  assert.ok(existsSync(diagramPath), "expected built Dental Clinic architecture SVG diagram");
+  const svg = readFileSync(diagramPath, "utf8");
+  assert.match(svg, /^<svg\b/);
+  assert.match(svg, /SvelteKit 3 BFF/);
+  assert.match(svg, /Spring Boot 4\.1/);
+  assert.match(svg, /MySQL \+ Flyway/);
+  assert.doesNotMatch(svg, /class="kicker"/);
+  assert.match(caseStudy, /src="\/diagrams\/dental-clinic-arquitectura\.svg"/);
+  assert.match(caseStudy, /id="diagram-svg-template"/);
+  assert.match(caseStudy, /id="diagram-data"/);
+  assert.match(caseStudy, /Decisiones técnicas y tradeoffs/);
+  assert.match(caseStudy, /<th>Decisión<\/th>/);
+  assert.match(caseStudy, /<th>Tradeoff aceptado<\/th>/);
+  assert.match(caseStudy, /Qué cambiaría si creciera 10x/);
+  assert.match(caseStudy, /SvelteKit 3/);
+  assert.match(caseStudy, /X-BFF-Auth/);
+  assert.match(caseStudy, /grilla común/i);
+});
+
 test("the featured project links to both its live demo and GitHub repository", () => {
   assert.ok(featured);
   assert.match(featured, /Demo en vivo/);

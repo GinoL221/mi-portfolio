@@ -379,4 +379,93 @@ export const ARCHITECTURE_DIAGRAMS: Record<string, ArchitectureDiagramData> = {
       },
     ],
   },
+  "dental-clinic": {
+    svgFile: "dental-clinic-arquitectura.svg",
+    title: "Arquitectura de Dental Clinic",
+    hint: "Haz clic en cualquier bloque para ver qué decide y qué ocurre si falla, o elige un recorrido arriba.",
+    nodes: {
+      browser: {
+        title: "Svelte 5 (Cliente)",
+        role: "Interfaz para tres perfiles (ADMIN, DENTIST, PATIENT) con escape por defecto contra XSS, carga server-side y cero tokens expuestos en localStorage.",
+        why: "Al eliminar el almacenamiento del JWT en el navegador y no llamar a Spring Boot directamente, se reduce la superficie frente a XSS y se evita exponer la API interna.",
+        failure: "Si una acción requiere cambiar la clave temporal, hooks.server.js fuerza el flujo mustChangePassword y sanea redirectTo antes de permitir navegar.",
+        edges: ["browser-bff"],
+      },
+      bff: {
+        title: "Caddy + SvelteKit 3 BFF",
+        role: "Caddy termina HTTPS (HSTS y CSP estricta) y SvelteKit 3 con adapter-node resuelve apiFetch desde el servidor, guarda authToken en cookie httpOnly y valida /api/auth/me en hooks.server.js.",
+        why: "Un BFF fino desacopla la vista del contrato interno de Spring Boot, oculta el puerto del backend y centraliza cabeceras de seguridad y timeouts acotados.",
+        failure: "Si el backend no responde o agota el timeout, api.js y sessionGuard.js degradan con 503 recuperable preservando las cookies de sesión en lugar de desloguear al usuario.",
+        edges: ["browser-bff", "bff-backend"],
+      },
+      backend: {
+        title: "Spring Boot 4.1 (Java 21)",
+        role: "API REST interna protegida con Spring Security 7: AuthRateLimitFilter (con X-BFF-Auth y X-Client-IP), JWT validado con tokenVersion, RBAC (@PreAuthorize) + pertenencia y contrato único ErrorResponse.",
+        why: "Validar rol y pertenencia desde el principal autenticado (nunca desde el body) frena casos de IDOR, y unificar errores en camelCase evita contratos implícitos.",
+        failure: "Exceder el límite de intentos de acceso responde 429 con Retry-After; un token revocado por tokenVersion o un secreto JWT inválido en arranque falla de forma cerrada.",
+        edges: ["bff-backend", "backend-domain", "backend-demo"],
+      },
+      domain: {
+        title: "Turnos, Caché y Contratos",
+        role: "Servicios transaccionales para pacientes, odontólogos, especialidades y turnos con máquina de estados, validación de colisión horaria, caché Caffeine del dashboard y exportación CSV.",
+        why: "Centralizar validaciones en la capa de servicios y cachear el snapshot del dashboard en memoria evita infraestructura extra mientras la operación vive en una sola instancia.",
+        failure: "Hoy los horarios se ofrecen sobre una grilla común según turnos existentes (no agendas individuales por odontólogo) y la caché Caffeine se reinicia con el contenedor.",
+        edges: ["backend-domain", "domain-db"],
+      },
+      db: {
+        title: "MySQL + Flyway (V1–V5)",
+        role: "Persistencia relacional en red Docker interna (sin puertos expuestos al host), migraciones versionadas V1–V5 con Flyway y columna tokenVersion para revocación de sesiones.",
+        why: "Versionar el esquema con Flyway garantiza reproducibilidad en el VPS, mientras que H2 en memoria acelera las pruebas unitarias, de integración y E2E full-stack.",
+        failure: "Si una migración falla, Spring Boot detiene el arranque para evitar operar sobre un esquema inconsistente; el respaldo diario .sql.gz cubre recuperación de datos.",
+        edges: ["domain-db"],
+      },
+      demo: {
+        title: "DemoMode y Backups",
+        role: "DemoModePolicy protege las tres cuentas compartidas contra cambio de clave, borrado o revocación cruzada en logout; DemoResetScheduler restaura el dataset cada día y cron genera backups .sql.gz (0600).",
+        why: "Permite ofrecer una demo viva multi-rol en un VPS sin que un visitante bloquee a los demás ni requiera crear esquemas temporales por sesión.",
+        failure: "Mientras no corra el reinicio diario, los cambios de prueba hechos por un visitante en cuentas demo son visibles para otros evaluadores.",
+        edges: ["backend-demo"],
+      },
+      ci: {
+        title: "CI multicapa en GitHub Actions",
+        role: "Ejecuta Spotless, mvnw verify con Error Prone/NullAway/Checkstyle/JaCoCo (472 tests backend), npm audit, ESLint/Prettier/svelte-check/tsc, Vitest, builds Docker, 118 E2E full-stack en 3 motores y Gitleaks.",
+        why: "Combinar análisis estático estricto en Java con E2E levantando Spring Boot y SvelteKit reales detecta regresiones de contrato y seguridad antes de desplegar.",
+        failure: "Cualquier fallo de formato, tipos, vulnerabilidades altas, secretos o pruebas full-stack bloquea la integración del PR.",
+        edges: ["bff-backend"],
+      },
+      security: {
+        title: "Endurecimiento incremental",
+        role: "Documenta decisiones concretas de auditoría: eliminación de eval() en el flujo de login hacia JSON tipado, controles XSS/IDOR, Swagger apagado en prod y DataInitializer restringido a dev.",
+        why: "Corregir primero las superficies reales de riesgo aporta más valor que agregar piezas complejas innecesarias para el tamaño del sistema.",
+        failure: "Al ser una demo pública con registro abierto para probar el alta, no sustituye los controles legales ni de privacidad de una clínica real.",
+        edges: ["browser-bff", "bff-backend"],
+      },
+    },
+    flows: [
+      {
+        id: "bff-auth",
+        label: "1. Sesión BFF sin localStorage",
+        summary:
+          "El navegador envía credenciales por HTTPS a SvelteKit 3 BFF; Spring Boot devuelve JSON tipado, el BFF emite cookie httpOnly (SameSite=Lax) y valida cada ruta en hooks.server.js contra /api/auth/me preservando cookies ante 503.",
+        nodes: ["browser", "bff", "backend", "db"],
+        edges: ["browser-bff", "bff-backend", "backend-domain", "domain-db"],
+      },
+      {
+        id: "turnos",
+        label: "2. Turnos, estados y dashboard",
+        summary:
+          "Spring Security verifica rol y pertenencia antes de crear o cambiar el estado de un turno con validación de colisión horaria sobre MySQL (Flyway V1–V5); el dashboard administrativo lee un snapshot cacheado en Caffeine.",
+        nodes: ["bff", "backend", "domain", "db"],
+        edges: ["bff-backend", "backend-domain", "domain-db"],
+      },
+      {
+        id: "demo-vps",
+        label: "3. Demo segura y CI en VPS",
+        summary:
+          "DemoModePolicy protege las cuentas compartidas y evita revocar sesiones ajenas al cerrar sesión; un scheduler restaura el dataset cada día junto a backups .sql.gz (0600) y CI con 472 pruebas backend y 118 E2E.",
+        nodes: ["backend", "demo", "ci", "security"],
+        edges: ["backend-demo"],
+      },
+    ],
+  },
 };
