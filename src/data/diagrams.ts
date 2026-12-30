@@ -201,4 +201,93 @@ export const ARCHITECTURE_DIAGRAMS: Record<string, ArchitectureDiagramData> = {
       },
     ],
   },
+  "mundo-3d": {
+    svgFile: "mundo-3d-arquitectura.svg",
+    title: "Arquitectura de Mundo-3D",
+    hint: "Selecciona un recorrido arriba o haz clic en cualquier componente para ver su rol, el tradeoff técnico y cómo responde ante fallos.",
+    nodes: {
+      frontend: {
+        title: "Astro + Nanostores (Cloudflare Pages)",
+        role: "Interfaz organizada en cinco dominios (auth, cart, products, orders y commissions) con carrito local optimista y sincronización contra la API.",
+        why: "Migrar de vistas EJS monolíticas a Astro en Pages separa el despliegue estático de la API y obliga en build a definir PUBLIC_API_URL para evitar apuntar a localhost por error.",
+        failure: "Si se pierde la respuesta de un pedido y el comprador mantiene el carrito sin cambios, el reintento usa la misma clave de idempotencia; si modifica el carrito, cuenta como un pedido nuevo.",
+        edges: ["frontend-proxy"],
+      },
+      proxy: {
+        title: "Caddy (VPS propio)",
+        role: "Termina HTTPS con TLS automático delante de la API y expone /health/live y /health/ready sin caché para comprobaciones de estado.",
+        why: "Pasar la API desde un plan gratuito con suspensión a un VPS propio detrás de Caddy eliminó los arranques en frío durante la evaluación de la demo.",
+        failure: "Si el backend falla al arrancar (por ejemplo por migraciones pendientes), /health/ready no pasa a saludable y el tráfico no entra a una instancia incompleta.",
+        edges: ["frontend-proxy", "proxy-backend"],
+      },
+      backend: {
+        title: "Express · TypeScript (Arquitectura Hexagonal)",
+        role: "Monorepo pnpm con flujo routes → controllers → use cases → domain/ports → Sequelize adapters, más rate limiting, JWT httpOnly, CSRF HMAC y RBAC (ADMIN, STAFF, USER).",
+        why: "El script architecture:check verifica automáticamente los límites hexagonales en CI y check:openapi mantiene sincronizado backend/openapi.json con las rutas.",
+        failure: "En producción corre compilado desde dist/ (RUN_COMPILED=true) sin ts-node; ante errores de dominio traduce conflictos de stock, claves duplicadas y permisos en códigos HTTP consistentes.",
+        edges: ["proxy-backend", "backend-control", "backend-db", "backend-storage"],
+      },
+      control: {
+        title: "Plano de control (Sesiones demo aisladas)",
+        role: "Asigna a cada visitante un espacio demo aislado con lease temporal para alternar entre comprador, taller y administrador, y lo reinicia al salir.",
+        why: "Separar el plano de control de los datos de negocio permite probar borrados, stock y pedidos completos sin contaminar el catálogo de otros visitantes.",
+        failure: "La concurrencia simultánea queda acotada a los slots configurados; los intentos de escritura vinculados a un lease expirado o ajeno se rechazan.",
+        edges: ["backend-control", "control-db"],
+      },
+      db: {
+        title: "MySQL 8 + Sequelize + Umzug",
+        role: "Persiste catálogo, carritos, pedidos, encargos y esquemas independientes por slot demo con credenciales dedicadas y Unit of Work transaccional.",
+        why: "Se abandonó sequelize.sync({ alter: true }) por migraciones explícitas con Umzug y transacciones que bloquean filas activas al descontar stock.",
+        failure: "El backend aborta el arranque antes de escuchar si detecta migraciones pendientes, evitando correr sobre un esquema desfasado.",
+        edges: ["backend-db", "control-db"],
+      },
+      storage: {
+        title: "Cloudflare R2 / Disco local",
+        role: "Almacena imágenes de productos mediante un puerto intercambiable: adaptador S3 para Cloudflare R2 en producción y disco local en desarrollo y tests.",
+        why: "Desacoplar el almacenamiento detrás de un puerto hexagonal permite testear sin credenciales cloud y exigir las variables R2 en el preflight de producción.",
+        failure: "env-preflight.js bloquea despliegues de producción si faltan DB_CA_CERT, CORS_ORIGIN o las variables del bucket R2.",
+        edges: ["backend-storage"],
+      },
+      ci: {
+        title: "CI fail-closed (5 jobs obligatorios)",
+        role: "Ejecuta en paralelo quality (architecture:check, OpenAPI, lint, type-check, tests y coverage), integration, sandbox-mysql y e2e, cerrando con verification-gate.",
+        why: "Ningún paso usa continue-on-error y pnpm audit es fail-closed; sandbox-mysql verifica aislamiento real en contenedores MySQL 8 descartables.",
+        failure: "Cualquier fallo en un job o una vulnerabilidad en auditoría bloquea verification-gate; en E2E, tras el retry final se guardan traces y videos durante 14 días.",
+        edges: ["proxy-backend"],
+      },
+      checkout: {
+        title: "Checkout y QR simulado (2 dispositivos)",
+        role: "Permite completar un pedido con clave de idempotencia, descuento de stock y un pago QR simulado escaneable desde otro dispositivo ligado al mismo intento.",
+        why: "Demuestra el recorrido completo de compra y confirmación sin cobrar dinero real ni depender de pasarelas externas.",
+        failure: "Si se reintenta con la misma clave de idempotencia devuelve el pedido original sin duplicar el descuento de stock; cancelar repone el stock.",
+        edges: ["backend-db"],
+      },
+    },
+    flows: [
+      {
+        id: "sandbox",
+        label: "1. Sesión demo aislada",
+        summary:
+          "El visitante inicia la demo sin registrarse. El plano de control asigna un slot con esquema MySQL propio para explorar como comprador, taller o administrador sin afectar a otros visitantes, y reinicia el espacio al terminar.",
+        nodes: ["frontend", "proxy", "backend", "control", "db"],
+        edges: ["frontend-proxy", "proxy-backend", "backend-control", "control-db", "backend-db"],
+      },
+      {
+        id: "checkout",
+        label: "2. Checkout idempotente y QR",
+        summary:
+          "El carrito en Nanostores se sincroniza con la API. Al confirmar, el backend verifica que coincida con lo visto, descuenta stock en transacción con clave de idempotencia y habilita un pago QR simulado entre dos dispositivos ligado al mismo lease.",
+        nodes: ["frontend", "proxy", "backend", "db", "checkout"],
+        edges: ["frontend-proxy", "proxy-backend", "backend-db"],
+      },
+      {
+        id: "seguridad",
+        label: "3. Seguridad HTTP y CI",
+        summary:
+          "Las sesiones usan cookie httpOnly (m3d_auth) más CSRF de doble envío firmado (m3d_csrf), Helmet con CSP y rate limiting por IP/cuenta. En CI, cinco jobs fail-closed validan límites hexagonales, OpenAPI, MySQL real, sandboxes y E2E.",
+        nodes: ["frontend", "proxy", "backend", "storage", "ci"],
+        edges: ["frontend-proxy", "proxy-backend", "backend-storage"],
+      },
+    ],
+  },
 };

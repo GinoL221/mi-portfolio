@@ -194,6 +194,23 @@ test("the Mundo-3D case study explains the isolated demo roles, metrics and uses
   assert.doesNotMatch(home + mundoCaseStudy, /\b(entrás|probás)\b/i);
 });
 
+test("the Mundo-3D case study includes the interactive SVG architecture diagram, decision table and 10x scaling notes", () => {
+  assert.ok(existsSync("dist/diagrams/mundo-3d-arquitectura.svg"));
+  assert.doesNotMatch(readFileSync("dist/diagrams/mundo-3d-arquitectura.svg", "utf8"), /class="kicker"/);
+  assert.match(mundoCaseStudy, /<figure\b[^>]*class="architecture-diagram"/);
+  assert.match(mundoCaseStudy, /src="\/diagrams\/mundo-3d-arquitectura\.svg"/);
+  assert.match(mundoCaseStudy, /id="diagram-svg-template"/);
+  assert.match(mundoCaseStudy, /id="diagram-data"/);
+  assert.match(mundoCaseStudy, /<h2\b[^>]*>Arquitectura<\/h2>/);
+  assert.match(mundoCaseStudy, /<th\b[^>]*>Por qué se eligió<\/th>/);
+  assert.match(mundoCaseStudy, /<th\b[^>]*>Tradeoff aceptado<\/th>/);
+  assert.match(mundoCaseStudy, /<h2\b[^>]*>Qué cambiaría si creciera 10x<\/h2>/);
+  assert.match(mundoCaseStudy, /idempotencia/i);
+  assert.match(mundoCaseStudy, /Umzug/);
+  assert.match(mundoCaseStudy, /architecture:check/);
+  assert.doesNotMatch(home + mundoCaseStudy, /\b(tenés|podés|hacés|mirá|entrás|probás|querés|pegás|subís)\b/i);
+});
+
 test("Clara appears in secondary projects before Mundo-3D with case study, live demo and repo links", () => {
   const secondary = home.split('aria-label="Otros proyectos"')[1];
   assert.ok(secondary);

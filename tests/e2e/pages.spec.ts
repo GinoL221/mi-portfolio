@@ -56,6 +56,21 @@ test("Mundo-3D case study links its demo and code", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://mundo-3d.pages.dev");
   await expect(page.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/Mundo-3D");
   await expect(page.locator(".case-study-content h2").first()).toBeVisible();
+  const diagram = page.locator("figure.architecture-diagram");
+  await expect(diagram).toBeVisible();
+  await diagram.getByRole("button", { name: /Ampliar diagrama/i }).click();
+  const dialog = page.locator("dialog.diagram-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("svg [data-node]")).toHaveCount(8);
+  const checkoutFlow = dialog.getByRole("button", { name: /Checkout idempotente y QR/i });
+  await checkoutFlow.click();
+  await expect(checkoutFlow).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.locator(".diagram-inspector")).toContainText("idempotencia");
+  await dialog.locator('svg [data-node="control"]').click();
+  await expect(dialog.locator(".diagram-inspector")).toContainText("Plano de control");
+  await expect(dialog.locator(".diagram-inspector")).toContainText("Si falla");
+  await dialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(dialog).not.toBeVisible();
 });
 
 test("CineRadar case study links its demo, code and captioned gallery", async ({ page }) => {

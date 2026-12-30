@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 474" width="920" height="474" role="img" aria-labelledby="m3d-diagram-title m3d-diagram-desc">
+  <title id="m3d-diagram-title">Arquitectura hexagonal y espacios demo aislados de Mundo-3D</title>
+  <desc id="m3d-diagram-desc">Diagrama de arquitectura de Mundo-3D: el frontend Astro con Nanostores en Cloudflare Pages se comunica por HTTPS a través de Caddy en un VPS con el backend Express y TypeScript de arquitectura hexagonal. La cadena de seguridad aplica rate limiting, JWT en cookie httpOnly con CSRF de doble envío firmado y RBAC de tres roles antes de operar con Sequelize, Unit of Work y Umzug sobre MySQL 8 con esquemas aislados por slot gestionados por un plano de control de leases, además de adaptador Cloudflare R2 o disco local para imágenes.</desc>
+
+  <defs>
+    <marker id="m3d-arrow-sync" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#4f3fe0" />
+    </marker>
+    <marker id="m3d-arrow-async" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#5b5b66" />
+    </marker>
+    <style>
+      .title { font: 700 15px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+      .sub { font: 600 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #5b5b66; }
+      .sub-green { font: 600 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f5c3a; }
+      .body { font: 500 11.5px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #3f3f46; }
+      .body-sm { font: 500 10.6px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #3f3f46; }
+      .pill { font: 700 10.8px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+      .edge-sync { font: 700 10.5px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #4f3fe0; }
+      .edge-muted { font: 600 10.5px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #5b5b66; }
+      .note-strong { font: 700 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+    </style>
+  </defs>
+
+  <rect width="920" height="474" rx="14" fill="#ffffff" />
+
+  <!-- Legend -->
+  <line x1="600" y1="30" x2="630" y2="30" stroke="#4f3fe0" stroke-width="2" marker-end="url(#m3d-arrow-sync)" />
+  <text x="640" y="34" class="edge-muted">Principal</text>
+  <line x1="724" y1="30" x2="754" y2="30" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#m3d-arrow-async)" />
+  <text x="764" y="34" class="edge-muted">Control / adaptador</text>
+
+  <!-- Row 1: Astro -> Caddy -> Express Hexagonal -->
+  <g data-node="frontend">
+    <rect x="24" y="54" width="224" height="142" rx="14" fill="#f1effc" stroke="#cfc7fa" stroke-width="1.5" />
+    <text x="40" y="80" class="title">Astro + Nanostores</text>
+    <text x="40" y="99" class="sub">Cloudflare Pages · 5 dominios</text>
+    <text x="40" y="126" class="body">• Carrito optimista + sync API</text>
+    <text x="40" y="146" class="body">• Cookies m3d_auth + m3d_csrf</text>
+    <text x="40" y="166" class="body">• Checkout y QR en 2 disp.</text>
+    <text x="40" y="184" class="body">• PUBLIC_API_URL obligatoria</text>
+  </g>
+
+  <g data-edge="frontend-proxy">
+    <line x1="248" y1="125" x2="300" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#m3d-arrow-sync)" />
+    <text x="274" y="114" text-anchor="middle" class="edge-sync">HTTPS</text>
+    <text x="274" y="141" text-anchor="middle" class="edge-muted">/api/*</text>
+  </g>
+
+  <g data-node="proxy">
+    <rect x="304" y="54" width="156" height="142" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="320" y="80" class="title">Caddy (VPS)</text>
+    <text x="320" y="99" class="sub">Sin cold starts</text>
+    <text x="320" y="126" class="body">• TLS automático</text>
+    <text x="320" y="146" class="body">• CORS + Helmet CSP</text>
+    <text x="320" y="166" class="body">• /health/live y /ready</text>
+    <text x="320" y="184" class="body">• API interna Docker</text>
+  </g>
+
+  <g data-edge="proxy-backend">
+    <line x1="460" y1="125" x2="510" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#m3d-arrow-sync)" />
+    <text x="485" y="114" text-anchor="middle" class="edge-sync">VPS</text>
+  </g>
+
+  <g data-node="backend">
+    <rect x="514" y="54" width="382" height="142" rx="14" fill="#e9fbed" stroke="#9be3b3" stroke-width="1.5" />
+    <text x="530" y="80" class="title">Express · TypeScript (Hexagonal)</text>
+    <text x="530" y="99" class="sub-green">Compilado dist/ · architecture:check y OpenAPI en CI</text>
+
+    <rect x="530" y="112" width="104" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="582" y="131" text-anchor="middle" class="pill">1. Rate Limit</text>
+
+    <rect x="644" y="112" width="114" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="701" y="131" text-anchor="middle" class="pill">2. JWT + CSRF</text>
+
+    <rect x="768" y="112" width="112" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="824" y="131" text-anchor="middle" class="pill">3. RBAC 3 roles</text>
+
+    <text x="530" y="166" class="body">• routes → use cases → domain/ports → adapters</text>
+    <text x="530" y="184" class="body">• Checkout idempotente + cancelación con reposición</text>
+  </g>
+
+  <!-- Corridor connectors: Backend -> Control, MySQL, Storage -->
+  <g data-edge="backend-control">
+    <path d="M 548 196 V 220 H 150 V 244" fill="none" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#m3d-arrow-async)" />
+    <text x="348" y="214" text-anchor="middle" class="edge-muted">Leases y reinicio demo</text>
+  </g>
+
+  <g data-edge="backend-db">
+    <line x1="598" y1="196" x2="598" y2="244" stroke="#4f3fe0" stroke-width="2" marker-end="url(#m3d-arrow-sync)" />
+    <text x="608" y="224" class="edge-sync">Sequelize + Umzug</text>
+  </g>
+
+  <g data-edge="backend-storage">
+    <line x1="804" y1="196" x2="804" y2="244" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#m3d-arrow-async)" />
+    <text x="814" y="224" class="edge-muted">Imágenes</text>
+  </g>
+
+  <!-- Row 2: Control plane -> MySQL Slots | R2/Local Storage -->
+  <g data-node="control">
+    <rect x="24" y="248" width="252" height="122" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="40" y="274" class="title">Plano de control (Demo)</text>
+    <text x="40" y="293" class="sub">Aislamiento por visitante</text>
+    <text x="40" y="318" class="body">• Asigna slot y lease temporal</text>
+    <text x="40" y="338" class="body">• Roles: Comprador · Taller · Admin</text>
+    <text x="40" y="358" class="body">• Reinicio automático al salir</text>
+  </g>
+
+  <g data-edge="control-db">
+    <line x1="276" y1="309" x2="322" y2="309" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#m3d-arrow-async)" />
+    <text x="299" y="297" text-anchor="middle" class="edge-muted">Slot</text>
+  </g>
+
+  <g data-node="db">
+    <rect x="326" y="248" width="332" height="122" rx="14" fill="#fff4f0" stroke="#f5b8a7" stroke-width="1.5" />
+    <text x="342" y="274" class="title">MySQL 8 (Esquemas por slot)</text>
+    <text x="342" y="293" class="sub">Catálogo base + espacios demo aislados</text>
+    <text x="342" y="318" class="body">• Esquema y credenciales propias por slot</text>
+    <text x="342" y="338" class="body">• Unit of Work transaccional en stock</text>
+    <text x="342" y="358" class="body">• Umzug: frena arranque si faltan migraciones</text>
+  </g>
+
+  <g data-node="storage">
+    <rect x="682" y="248" width="214" height="122" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="698" y="274" class="title">Cloudflare R2 / Local</text>
+    <text x="698" y="293" class="sub">Adaptador por entorno</text>
+    <text x="698" y="318" class="body">• Prod: bucket S3 (R2)</text>
+    <text x="698" y="338" class="body">• Dev/test: disco local</text>
+    <text x="698" y="358" class="body">• Preflight exige vars prod</text>
+  </g>
+
+  <!-- Row 3: CI + Simulated checkout -->
+  <g data-node="ci">
+    <rect x="24" y="402" width="416" height="52" rx="12" fill="#f8f7fc" stroke="#d4d0e0" stroke-width="1.5" stroke-dasharray="5 4" />
+    <text x="40" y="424" class="note-strong">CI fail-closed (5 jobs obligatorios)</text>
+    <text x="40" y="442" class="body-sm">quality (arch + OpenAPI) · integration · sandbox-mysql · e2e · verification-gate</text>
+  </g>
+
+  <g data-node="checkout">
+    <rect x="464" y="402" width="432" height="52" rx="12" fill="#f8f7fc" stroke="#e7e5ee" stroke-width="1.5" />
+    <text x="480" y="424" class="note-strong">Checkout y QR simulado (sin cobros reales)</text>
+    <text x="480" y="442" class="body-sm">Clave de idempotencia · stock transaccional · QR entre 2 dispositivos</text>
+  </g>
+</svg>
