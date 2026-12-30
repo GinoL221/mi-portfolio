@@ -2,6 +2,7 @@ export interface Certification {
   name: string;
   institution: string;
   date?: string;
+  certificateUrl?: string;
 }
 
 export const CORE_CERTIFICATIONS: Certification[] = [
@@ -11,9 +12,16 @@ export const CORE_CERTIFICATIONS: Certification[] = [
     date: "Mar 2024",
   },
   {
-    name: "React.js",
+    name: "React Developer",
+    institution: "Digital House · 118 horas",
+    date: "Dic 2026",
+    certificateUrl: "/react-developer.pdf",
+  },
+  {
+    name: "Patrones de Diseño + Testing",
     institution: "Certified Tech Developer / Digital House + Globant + Mercado Libre",
-    date: "2025",
+    date: "Dic 2026",
+    certificateUrl: "/patrones-diseno-testing.pdf",
   },
   {
     name: "DevOps Engineer",

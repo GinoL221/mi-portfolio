@@ -307,16 +307,20 @@ const visibleUrl = (href: string) => href.replace(/^https?:\/\/(?:www\.)?/, "").
     .cv h1, .cv h2, .cv h3 { letter-spacing: 0; word-spacing: 0.2em; }
     .cv-main {
       margin-left: var(--band);
-      padding: 44px 40px 30px 34px;
+      padding: 36px 40px 24px 34px;
       background: transparent;
     }
     .cv-contact a { min-height: 0; }
     .cv-next {
       break-before: page;
       page-break-before: always;
-      padding-top: 18px;
+      padding-top: 10px;
     }
-    .cv-certs-compact li { padding: 0; }
+    .cv-certs-compact { gap: 4px; }
+    .cv-certs-compact section + section { margin-top: 4px; }
+    .cv-certs-compact h3 { margin-top: 6px; }
+    .cv-certs-compact li { padding: 0; line-height: 1.32; }
+    .cv-certs-compact li span { font-size: 11.5px; line-height: 1.3; }
     .cv-project .cv-runhead { margin-left: calc(-1 * var(--band) - 17px); }
     .cv-runhead {
       height: 0;

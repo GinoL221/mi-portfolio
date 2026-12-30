@@ -46,6 +46,25 @@ test("the Professional Developer certificate is accessible as a PDF", () => {
   assert.equal(readFileSync("dist/professional-developer.pdf").subarray(0, 5).toString(), "%PDF-");
 });
 
+test("the React Developer certificate replaces React.js and is accessible as a PDF", () => {
+  const formacion = home.match(/<section\b[^>]*id="formacion"[\s\S]*?<\/section>\s*<section\b[^>]*id="sobre-mi"/)?.[0];
+  assert.ok(formacion);
+  assert.match(formacion, /React Developer/);
+  assert.match(formacion, /Digital House · 118 horas/);
+  assert.match(formacion, /Dic 2026/);
+  assert.match(formacion, /href="\/react-developer\.pdf"/);
+  assert.doesNotMatch(formacion, /<strong>React\.js<\/strong>/);
+  assert.equal(readFileSync("dist/react-developer.pdf").subarray(0, 5).toString(), "%PDF-");
+});
+
+test("the Patrones de Diseño + Testing certificate is accessible as a PDF", () => {
+  const formacion = home.match(/<section\b[^>]*id="formacion"[\s\S]*?<\/section>\s*<section\b[^>]*id="sobre-mi"/)?.[0];
+  assert.ok(formacion);
+  assert.match(formacion, /Patrones de Diseño \+ Testing/);
+  assert.match(formacion, /href="\/patrones-diseno-testing\.pdf"/);
+  assert.equal(readFileSync("dist/patrones-diseno-testing.pdf").subarray(0, 5).toString(), "%PDF-");
+});
+
 test("the featured project links to the TuHospedaje case study", () => {
   assert.ok(featured);
   assert.match(featured, /<h3[^>]*>TuHospedaje<\/h3>/);

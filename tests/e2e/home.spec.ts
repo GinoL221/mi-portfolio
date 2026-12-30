@@ -228,8 +228,12 @@ test("formación merges education and certifications", async ({ page }) => {
   await expect(formacion.getByRole("heading", { level: 2, name: "Formación" })).toBeVisible();
   await expect(formacion).toContainText("Licenciatura en Sistemas");
   await expect(formacion).toContainText("Professional Developer");
-  await expect(formacion.getByRole("link", { name: "Ver certificado (PDF)" })).toHaveAttribute("href", "/professional-developer.pdf");
+  await expect(formacion.locator(".education-list").getByRole("link", { name: "Ver certificado (PDF)" })).toHaveAttribute("href", "/professional-developer.pdf");
   await expect(formacion.getByRole("heading", { name: "Certificaciones" })).toBeVisible();
+  await expect(formacion.locator(".cert-grid")).toContainText("React Developer");
+  await expect(formacion.locator(".cert-grid").getByRole("link", { name: /Ver certificado \(PDF\) de React Developer/ })).toHaveAttribute("href", "/react-developer.pdf");
+  await expect(formacion.locator(".cert-grid")).toContainText("Patrones de Diseño + Testing");
+  await expect(formacion.locator(".cert-grid").getByRole("link", { name: /Ver certificado \(PDF\) de Patrones de Diseño \+ Testing/ })).toHaveAttribute("href", "/patrones-diseno-testing.pdf");
   await expect(formacion.getByRole("heading", { name: "IA", exact: true })).toBeVisible();
 });
 
