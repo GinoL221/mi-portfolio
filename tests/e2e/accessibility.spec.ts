@@ -139,3 +139,34 @@ test("reduced motion keeps the card fan static", async ({ page }) => {
   const scrollBehavior = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
   expect(scrollBehavior).toBe("auto");
 });
+
+test("home and case studies avoid desktop header CLS and pass heading, link and label-name rules", async ({ page }) => {
+  await page.addInitScript(() => {
+    const win = window as unknown as { __cls: number };
+    win.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & { hadRecentInput?: boolean; value?: number };
+        if (!shift.hadRecentInput) win.__cls += shift.value ?? 0;
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+
+  await page.goto("/", { waitUntil: "networkidle" });
+  const homeCls = await page.evaluate(() => (window as unknown as { __cls: number }).__cls);
+  expect(homeCls).toBeLessThan(0.05);
+
+  const homeAxe = await new AxeBuilder({ page })
+    .withRules(["heading-order", "label-content-name-mismatch", "link-in-text-block"])
+    .analyze();
+  expect(homeAxe.violations).toEqual([]);
+  await expect(page.locator("#inicio .fan img")).toHaveAttribute("fetchpriority", "high");
+
+  await page.goto("/projects/tuhospedaje", { waitUntil: "networkidle" });
+  const caseAxe = await new AxeBuilder({ page })
+    .withRules(["heading-order", "label-content-name-mismatch", "link-in-text-block"])
+    .analyze();
+  expect(caseAxe.violations).toEqual([]);
+  await expect(page.locator(".lead .image img")).toHaveAttribute("fetchpriority", "high");
+  await expect(page.locator(".lead .image img")).toHaveAttribute("loading", "eager");
+});

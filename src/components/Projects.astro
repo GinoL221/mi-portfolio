@@ -36,7 +36,12 @@ const projectImage = (image: string) => {
       </div>
     </div>
     <div class="project-lead-image">
-      <Image src={projectImage(lead.data.image)} alt={`Captura de ${lead.data.title}`} />
+      <Image
+        src={projectImage(lead.data.image)}
+        alt={`Captura de ${lead.data.title}`}
+        widths={[480, 760, 1200]}
+        sizes="(max-width: 760px) calc(100vw - 48px), 580px"
+      />
     </div>
   </aside>
 )}
@@ -47,7 +52,12 @@ const projectImage = (image: string) => {
     <div class="project-grid">
       {others.map(({ id, data }) => (
         <article class="project-card">
-          <Image src={projectImage(data.image)} alt={`Captura de ${data.title}`} />
+          <Image
+            src={projectImage(data.image)}
+            alt={`Captura de ${data.title}`}
+            widths={[400, 640, 960]}
+            sizes="(max-width: 760px) calc(100vw - 48px), 560px"
+          />
           <div class="project-card-body">
             <h4>{data.title}</h4>
             <p>{data.description}</p>

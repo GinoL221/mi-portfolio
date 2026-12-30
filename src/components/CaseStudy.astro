@@ -40,9 +40,16 @@ const diagramSvg = diagramData
         class="hero-image-trigger"
         data-gallery-trigger
         data-gallery-caption={`Captura principal de ${shortTitle}.`}
-        aria-label={gallery.length > 0 ? `Ampliar portada y abrir galería de ${shortTitle}` : `Ampliar captura de ${shortTitle}`}
+        aria-label={gallery.length > 0 ? `Ver galería (${gallery.length + 1}) de ${shortTitle}` : `Ampliar captura de ${shortTitle}`}
       >
-        <Image src={heroImage()} alt={`Captura de pantalla de ${title}`} />
+        <Image
+          src={heroImage()}
+          alt={`Captura de pantalla de ${title}`}
+          loading="eager"
+          fetchpriority="high"
+          widths={[480, 760, 1200]}
+          sizes="(max-width: 760px) calc(100vw - 48px), 580px"
+        />
         <span class="gallery-hint" aria-hidden="true">{gallery.length > 0 ? `Ver galería (${gallery.length + 1})` : "Ampliar"}</span>
       </button>
     </div>
@@ -458,7 +465,7 @@ const diagramSvg = diagramData
         preview.decoding = "sync";
         stage.replaceChildren(preview);
       }
-      preview.src = item.img.currentSrc || item.img.getAttribute("src") || item.img.src;
+      preview.src = item.img.getAttribute("src") || item.img.currentSrc || item.img.src;
       preview.alt = item.img.alt;
       captionEl.textContent = item.caption;
       if (counterEl) {
@@ -542,7 +549,7 @@ const diagramSvg = diagramData
   .case-study-content :global(h2),.case-study-content :global(h3){font-family:var(--display);color:var(--ink);font-weight:800;letter-spacing:-.02em;line-height:1.2;margin:2em 0 .6em}
   .case-study-content :global(h2){font-size:2rem}.case-study-content :global(h3){font-size:1.45rem}
   .case-study-content :global(p),.case-study-content :global(ul),.case-study-content :global(ol){margin:0 0 1.2em}.case-study-content :global(ul),.case-study-content :global(ol){padding-left:1.5em}.case-study-content :global(li){margin:.35em 0}
-  .case-study-content :global(a){color:var(--violet-ink);text-underline-offset:4px}.case-study-content :global(code){background:#f1effc;color:var(--ink);padding:.15em .35em;border-radius:5px}.case-study-content :global(pre){overflow:auto;background:var(--ink)!important;color:white;padding:20px;border-radius:18px;margin:0 0 1.2em}.case-study-content :global(pre code){background:transparent;color:inherit;padding:0}
+  .case-study-content :global(a){color:var(--violet-ink);text-decoration:underline;text-underline-offset:4px}.case-study-content :global(code){background:#f1effc;color:var(--ink);padding:.15em .35em;border-radius:5px}.case-study-content :global(pre){overflow:auto;background:var(--ink)!important;color:white;padding:20px;border-radius:18px;margin:0 0 1.2em}.case-study-content :global(pre code){background:transparent;color:inherit;padding:0}
   .case-study-content :global(table){display:block;overflow-x:auto;max-width:100%;border-collapse:collapse;margin:0 0 1.4em;font-size:.92rem;line-height:1.55}
   .case-study-content :global(th),.case-study-content :global(td){padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   .case-study-content :global(td code){white-space:nowrap}
