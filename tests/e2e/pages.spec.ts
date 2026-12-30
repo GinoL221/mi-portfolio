@@ -48,6 +48,58 @@ test("Clara case study shows a captioned screenshot gallery", async ({ page }) =
 test("case studies without a gallery render no screenshot region", async ({ page }) => {
   await page.goto("/projects/mundo-3d");
   await expect(page.getByRole("region", { name: "Capturas" })).toHaveCount(0);
+  await page.locator(".lead .image button").click();
+  const dialog = page.locator("dialog.gallery-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".gallery-dialog-stage img")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Siguiente" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(dialog).not.toBeVisible();
+});
+
+test("screenshot gallery opens in a modal dialog with next, previous and keyboard navigation", async ({ page }) => {
+  await page.goto("/projects/tuhospedaje");
+  const gallery = page.getByRole("region", { name: "Capturas" });
+  const figures = gallery.locator("figure");
+  const firstCaption = (await figures.nth(0).locator("figcaption").textContent())!.trim();
+  const secondCaption = (await figures.nth(1).locator("figcaption").textContent())!.trim();
+  const lastCaption = (await figures.nth(3).locator("figcaption").textContent())!.trim();
+
+  await page.locator(".lead .image button").click();
+  const dialog = page.locator("dialog.gallery-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".gallery-counter")).toHaveText("1 / 5");
+  await expect(dialog.locator(".gallery-dialog-caption")).toContainText("TuHospedaje");
+
+  const stageImg = dialog.locator(".gallery-dialog-stage img");
+  await expect(stageImg).toBeVisible();
+  expect(await stageImg.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  const stageBox = (await dialog.locator(".gallery-dialog-stage").boundingBox())!;
+  const imgBox = (await stageImg.boundingBox())!;
+  expect(imgBox.height).toBeLessThanOrEqual(stageBox.height + 1);
+  expect(imgBox.width).toBeLessThanOrEqual(stageBox.width + 1);
+
+  await dialog.getByRole("button", { name: "Siguiente" }).click();
+  await expect(dialog.locator(".gallery-counter")).toHaveText("2 / 5");
+  await expect(dialog.locator(".gallery-dialog-caption")).toHaveText(firstCaption);
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(dialog.locator(".gallery-counter")).toHaveText("1 / 5");
+
+  await dialog.getByRole("button", { name: "Anterior" }).click();
+  await expect(dialog.locator(".gallery-counter")).toHaveText("5 / 5");
+  await expect(dialog.locator(".gallery-dialog-caption")).toHaveText(lastCaption);
+
+  await dialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(dialog).not.toBeVisible();
+
+  await figures.nth(1).locator("button.gallery-trigger").click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator(".gallery-counter")).toHaveText("3 / 5");
+  await expect(dialog.locator(".gallery-dialog-caption")).toHaveText(secondCaption);
+
+  await dialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(dialog).not.toBeVisible();
 });
 
 test("Mundo-3D case study links its demo and code", async ({ page }) => {
