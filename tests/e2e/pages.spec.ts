@@ -15,6 +15,21 @@ test("Clara case study links its demo and code", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Demo en vivo" })).toHaveAttribute("href", "https://d1azp2zk5c2nay.cloudfront.net");
   await expect(page.getByRole("link", { name: "Código" })).toHaveAttribute("href", "https://github.com/GinoL221/clara-aws-hackathon");
   await expect(page.locator(".case-study-content h2").first()).toBeVisible();
+  const diagram = page.locator("figure.architecture-diagram");
+  await expect(diagram).toBeVisible();
+  await diagram.getByRole("button", { name: /Ampliar diagrama/i }).click();
+  const dialog = page.locator("dialog.diagram-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("svg [data-node]")).toHaveCount(8);
+  const ocrFlow = dialog.getByRole("button", { name: /Foto con OCR y respaldo/i });
+  await ocrFlow.click();
+  await expect(ocrFlow).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.locator(".diagram-inspector")).toContainText("Textract");
+  await dialog.locator('svg [data-node="bedrock"]').click();
+  await expect(dialog.locator(".diagram-inspector")).toContainText("Amazon Bedrock");
+  await expect(dialog.locator(".diagram-inspector")).toContainText("Si falla");
+  await dialog.getByRole("button", { name: "Cerrar" }).click();
+  await expect(dialog).not.toBeVisible();
 });
 
 test("Clara case study shows a captioned screenshot gallery", async ({ page }) => {

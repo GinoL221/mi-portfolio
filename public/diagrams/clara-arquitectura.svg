@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 474" width="920" height="474" role="img" aria-labelledby="clara-diagram-title clara-diagram-desc">
+  <title id="clara-diagram-title">Arquitectura serverless y resguardo determinista de Clara</title>
+  <desc id="clara-diagram-desc">Diagrama de arquitectura de Clara: el navegador Svelte 5 evalúa texto pegado en el dispositivo con el núcleo determinista compartido shared/scamCore. Las fotos confirmadas y la segunda opinión opt-in pasan por CloudFront y API Gateway HTTP API con throttling hacia AWS Lambda en Node.js 20, que intenta OCR con Amazon Textract, cae a Amazon Bedrock Nova Lite multimodal ante error o menos de 20 palabras, valida enums cerrados con Zod sin bajar el piso determinista, y usa Amazon Polly solo sobre la guía fija con respaldo en la voz del navegador. Sin base de datos y con logs de CloudWatch sin PII.</desc>
+
+  <defs>
+    <marker id="clara-arrow-sync" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#4f3fe0" />
+    </marker>
+    <marker id="clara-arrow-async" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#5b5b66" />
+    </marker>
+    <style>
+      .title { font: 700 15px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+      .sub { font: 600 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #5b5b66; }
+      .sub-green { font: 600 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #1f5c3a; }
+      .body { font: 500 11.5px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #3f3f46; }
+      .body-sm { font: 500 10.6px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #3f3f46; }
+      .pill { font: 700 10.8px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+      .edge-sync { font: 700 10.5px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #4f3fe0; }
+      .edge-muted { font: 600 10.5px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #5b5b66; }
+      .note-strong { font: 700 11.5px/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #18181b; }
+    </style>
+  </defs>
+
+  <rect width="920" height="474" rx="14" fill="#ffffff" />
+
+  <!-- Legend -->
+  <line x1="600" y1="30" x2="630" y2="30" stroke="#4f3fe0" stroke-width="2" marker-end="url(#clara-arrow-sync)" />
+  <text x="640" y="34" class="edge-muted">Principal</text>
+  <line x1="724" y1="30" x2="754" y2="30" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#clara-arrow-async)" />
+  <text x="764" y="34" class="edge-muted">Respaldo / opt-in</text>
+
+  <!-- Row 1: Browser -> CloudFront + API GW -> Lambda -->
+  <g data-node="browser">
+    <rect x="24" y="54" width="234" height="142" rx="14" fill="#f1effc" stroke="#cfc7fa" stroke-width="1.5" />
+    <text x="40" y="80" class="title">Svelte 5 + scamCore</text>
+    <text x="40" y="99" class="sub">Local-first · sin cuentas ni DB</text>
+    <text x="40" y="126" class="body">• Texto pegado: 100 % local (≤ 4.000)</text>
+    <text x="40" y="146" class="body">• Foto: reduce y pide confirmación</text>
+    <text x="40" y="166" class="body">• Solo guarda preferencias WCAG</text>
+    <text x="40" y="184" class="body">• Respaldo en voz del navegador</text>
+  </g>
+
+  <g data-edge="browser-edge">
+    <line x1="258" y1="125" x2="310" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#clara-arrow-sync)" />
+    <text x="284" y="114" text-anchor="middle" class="edge-sync">HTTPS</text>
+    <text x="284" y="141" text-anchor="middle" class="edge-muted">/api/*</text>
+  </g>
+
+  <g data-node="edge">
+    <rect x="314" y="54" width="210" height="142" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="330" y="80" class="title">CloudFront + API GW</text>
+    <text x="330" y="99" class="sub">S3 privado (OAC) · HTTP API</text>
+    <text x="330" y="126" class="body">• S3 privado (AES256 + OAC)</text>
+    <text x="330" y="146" class="body">• Throttling 1 req/s (ráfaga 3)</text>
+    <text x="330" y="166" class="body">• CORS limitado a CloudFront</text>
+    <text x="330" y="184" class="body">• Fallback SPA (403/404 → index)</text>
+  </g>
+
+  <g data-edge="edge-lambda">
+    <line x1="524" y1="125" x2="570" y2="125" stroke="#4f3fe0" stroke-width="2" marker-end="url(#clara-arrow-sync)" />
+    <text x="547" y="114" text-anchor="middle" class="edge-sync">SAM</text>
+  </g>
+
+  <g data-node="lambda">
+    <rect x="574" y="54" width="322" height="142" rx="14" fill="#e9fbed" stroke="#9be3b3" stroke-width="1.5" />
+    <text x="590" y="80" class="title">AWS Lambda · Node.js 20 + TS</text>
+    <text x="590" y="99" class="sub-green">Orquestación en memoria · 512 MB · 29 s</text>
+
+    <rect x="590" y="112" width="92" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="636" y="131" text-anchor="middle" class="pill">1. Reglas piso</text>
+
+    <rect x="690" y="112" width="92" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="736" y="131" text-anchor="middle" class="pill">2. Zod enums</text>
+
+    <rect x="790" y="112" width="90" height="30" rx="8" fill="#ffffff" stroke="#a6e3b9" />
+    <text x="835" y="131" text-anchor="middle" class="pill">3. Sin PII</text>
+
+    <text x="590" y="166" class="body">• Comparte shared/scamCore (paridad 180/180)</text>
+    <text x="590" y="184" class="body">• La IA solo puede subir el riesgo, nunca bajarlo</text>
+  </g>
+
+  <!-- Corridor connectors: Lambda -> Textract, Bedrock, Polly -->
+  <g data-edge="lambda-textract">
+    <path d="M 594 196 V 220 H 152 V 244" fill="none" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#clara-arrow-async)" />
+    <text x="372" y="214" text-anchor="middle" class="edge-muted">1.er intento OCR (foto)</text>
+  </g>
+
+  <g data-edge="lambda-bedrock">
+    <line x1="624" y1="196" x2="624" y2="244" stroke="#4f3fe0" stroke-width="2" marker-end="url(#clara-arrow-sync)" />
+    <text x="634" y="224" class="edge-sync">Análisis + OCR respaldo</text>
+  </g>
+
+  <g data-edge="lambda-polly">
+    <line x1="804" y1="196" x2="804" y2="244" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#clara-arrow-async)" />
+    <text x="814" y="224" class="edge-muted">/api/speak</text>
+  </g>
+
+  <!-- Row 2: Textract -> Bedrock | Polly -->
+  <g data-node="textract">
+    <rect x="24" y="248" width="256" height="122" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="40" y="274" class="title">Amazon Textract</text>
+    <text x="40" y="293" class="sub">Primer intento de OCR</text>
+    <text x="40" y="318" class="body">• DetectDocumentText sobre foto</text>
+    <text x="40" y="338" class="body">• Ante error (p. ej. SCP) o &lt; 20 pal.</text>
+    <text x="40" y="358" class="body">• Cae a Bedrock multimodal</text>
+  </g>
+
+  <g data-edge="textract-bedrock">
+    <line x1="280" y1="309" x2="328" y2="309" stroke="#5b5b66" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#clara-arrow-async)" />
+    <text x="304" y="297" text-anchor="middle" class="edge-muted">Fallback</text>
+  </g>
+
+  <g data-node="bedrock">
+    <rect x="332" y="248" width="320" height="122" rx="14" fill="#fff4f0" stroke="#f5b8a7" stroke-width="1.5" />
+    <text x="348" y="274" class="title">Amazon Bedrock · Nova Lite</text>
+    <text x="348" y="293" class="sub">OCR respaldo + segunda opinión opt-in</text>
+    <text x="348" y="318" class="body">• IAM acotado a amazon.nova-lite-v1:0</text>
+    <text x="348" y="338" class="body">• Fotos y POST /api/analyze-text</text>
+    <text x="348" y="358" class="body">• Enums cerrados (sin prosa libre en UI/PDF)</text>
+  </g>
+
+  <g data-node="polly">
+    <rect x="676" y="248" width="220" height="122" rx="14" fill="#ffffff" stroke="#d4d0e0" stroke-width="1.5" />
+    <text x="692" y="274" class="title">Amazon Polly</text>
+    <text x="692" y="293" class="sub">Voz Lupe / Joanna (standard)</text>
+    <text x="692" y="318" class="body">• SSML prosody (0,8× · 1× · 1,25×)</text>
+    <text x="692" y="338" class="body">• Recibe solo la guía fija</text>
+    <text x="692" y="358" class="body">• Falla → voz del navegador</text>
+  </g>
+
+  <!-- Row 3: Ops & Privacy -->
+  <g data-node="ops">
+    <rect x="24" y="402" width="336" height="52" rx="12" fill="#f8f7fc" stroke="#d4d0e0" stroke-width="1.5" stroke-dasharray="5 4" />
+    <text x="40" y="424" class="note-strong">CloudWatch + AWS Budgets (sin PII)</text>
+    <text x="40" y="442" class="body-sm">Logs solo metadatos (7 d) · Alarma ≥ 3 err/5m · Alerta USD 10</text>
+  </g>
+
+  <g data-node="privacy">
+    <rect x="384" y="402" width="512" height="52" rx="12" fill="#f8f7fc" stroke="#e7e5ee" stroke-width="1.5" />
+    <text x="400" y="424" class="note-strong">Privacidad y evaluación medida (sin base de datos)</text>
+    <text x="400" y="442" class="body-sm">PDF sin mensaje ni prosa IA · 20/20 peligrosos · 2/12 falsas alarmas · USD 0,06/1k · p95 1,45 s</text>
+  </g>
+</svg>

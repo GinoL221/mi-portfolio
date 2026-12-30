@@ -112,4 +112,93 @@ export const ARCHITECTURE_DIAGRAMS: Record<string, ArchitectureDiagramData> = {
       },
     ],
   },
+  clara: {
+    svgFile: "clara-arquitectura.svg",
+    title: "Arquitectura de Clara",
+    hint: "Selecciona un recorrido arriba o haz clic en cualquier componente para ver su rol, el tradeoff técnico y cómo degrada ante fallos.",
+    nodes: {
+      browser: {
+        title: "Svelte 5 + shared/scamCore",
+        role: "Interfaz WCAG 2.2 AA resultado-primero con fuentes autoalojadas. Evalúa texto pegado en el dispositivo y solo guarda preferencias de accesibilidad.",
+        why: "Compartir el núcleo determinista (shared/scamCore.ts) con el backend garantiza paridad exacta (180/180 sin diferencias) y evita transmitir mensajes por defecto.",
+        failure: "Si falla la segunda opinión con IA o el audio de Polly, el veredicto local se conserva intacto y la lectura cae a la voz natural del navegador.",
+        edges: ["browser-edge"],
+      },
+      edge: {
+        title: "CloudFront + S3 privado + API Gateway",
+        role: "Sirve la aplicación estática desde un bucket S3 privado con OAC y expone cinco rutas HTTP API detrás de throttling por ruta.",
+        why: "Acota el riesgo de denial-of-wallet en una API pública sin cuentas (1 req/s y ráfaga 3 en rutas de IA/voz) y restringe CORS al dominio de CloudFront.",
+        failure: "Ante ráfagas abusivas, API Gateway rechaza el exceso con 429 antes de invocar Lambda o consumir cuota de Bedrock y Polly.",
+        edges: ["browser-edge", "edge-lambda"],
+      },
+      lambda: {
+        title: "AWS Lambda · Node.js 20 + TS",
+        role: "Orquesta OCR, análisis con Bedrock, validación Zod y síntesis con Polly en memoria (512 MB, timeout 29 s), definida con AWS SAM.",
+        why: "Una sola función serverless mantiene el despliegue simple y el costo proporcional al uso (~USD 0,06 por 1.000 análisis), imponiendo el piso determinista antes de responder.",
+        failure: "Si un servicio de IA devuelve un formato inválido o falla, Zod rechaza la salida no estructurada y la respuesta cae de forma controlada sin bajar nunca una alerta.",
+        edges: ["edge-lambda", "lambda-textract", "lambda-bedrock", "lambda-polly"],
+      },
+      textract: {
+        title: "Amazon Textract",
+        role: "Primer intento de OCR (DetectDocumentText) para extraer texto de capturas o documentos fotografiados.",
+        why: "Separa la lectura de texto de la clasificación de riesgo cuando el servicio está disponible en la cuenta.",
+        failure: "Si Textract responde error (por ejemplo AccessDeniedException por una política SCP) o devuelve menos de 20 palabras, Lambda deriva automáticamente a Bedrock multimodal.",
+        edges: ["lambda-textract", "textract-bedrock"],
+      },
+      bedrock: {
+        title: "Amazon Bedrock · Nova Lite",
+        role: "Actúa como OCR multimodal de respaldo, análisis estructurado de fotos y segunda opinión opt-in para texto (POST /api/analyze-text).",
+        why: "IAM limita el permiso únicamente al ARN de amazon.nova-lite-v1:0; la salida se fuerza a enums cerrados validados con Zod que solo pueden elevar el riesgo, nunca degradarlo.",
+        failure: "Ante timeout, caída o error de esquema, el cliente conserva el resultado determinista local y nunca renderiza prosa libre del modelo en pantalla ni en el PDF.",
+        edges: ["lambda-bedrock", "textract-bedrock"],
+      },
+      polly: {
+        title: "Amazon Polly",
+        role: "Sintetiza la guía en voz alta en español (Lupe) e inglés (Joanna) con velocidad ajustable mediante SSML <prosody rate> (0,8×, 1× y 1,25×).",
+        why: "Recibe únicamente la orientación general fija, nunca el texto del mensaje analizado, protegiendo la privacidad del usuario.",
+        failure: "Si Polly o la red fallan, la interfaz muestra un aviso claro y cambia automáticamente a la síntesis de voz del navegador (selectBestBrowserVoice).",
+        edges: ["lambda-polly"],
+      },
+      ops: {
+        title: "CloudWatch + AWS Budgets",
+        role: "Registra logs estructurados con retención de 7 días, una alarma de errores de Lambda (≥ 3 en 5 minutos) y presupuesto de alerta en USD 10.",
+        why: "Los logs guardan solo metadatos operativos (event, route, statusCode, durationMs, errorCode) para depurar fallos sin almacenar jamás el contenido del mensaje ni la foto.",
+        failure: "AWS Budgets envía alerta pero no corta tráfico automáticamente; por eso la contención activa depende del throttling por ruta en API Gateway.",
+        edges: ["edge-lambda"],
+      },
+      privacy: {
+        title: "Privacidad por diseño (sin base de datos)",
+        role: "Procesamiento efímero en memoria: sin cuentas, sin historial persistido y PDF/compartir acotados a la guía fija sin datos personales.",
+        why: "Pensado para computadoras compartidas: se descartó 'retomar progreso' para no dejar mensajes sensibles guardados en el dispositivo ni en la nube.",
+        failure: "Un veredicto 'Sin señales claras' no garantiza autenticidad; la interfaz instruye verificar por un canal oficial conocido fuera del mensaje.",
+        edges: ["browser-edge"],
+      },
+    },
+    flows: [
+      {
+        id: "texto",
+        label: "1. Texto (local + opt-in)",
+        summary:
+          "Por defecto, el texto pegado se analiza 100 % en el navegador con shared/scamCore. Solo si la persona solicita la segunda opinión (tras revisar y borrar datos sensibles en una caja editable) se llama a POST /api/analyze-text en Bedrock con enums cerrados.",
+        nodes: ["browser", "edge", "lambda", "bedrock", "privacy"],
+        edges: ["browser-edge", "edge-lambda", "lambda-bedrock"],
+      },
+      {
+        id: "foto",
+        label: "2. Foto con OCR y respaldo",
+        summary:
+          "El navegador reduce la imagen y pide tapar datos sensibles antes de subirla. Lambda intenta Textract primero; ante error o menos de 20 palabras cae a Bedrock Nova Lite multimodal, aplica el piso determinista compartido y valida con Zod que la IA solo pueda elevar el riesgo.",
+        nodes: ["browser", "edge", "lambda", "textract", "bedrock"],
+        edges: ["browser-edge", "edge-lambda", "lambda-textract", "textract-bedrock", "lambda-bedrock"],
+      },
+      {
+        id: "audio",
+        label: "3. Audio sin PII",
+        summary:
+          "Al escuchar la guía, Clara envía a Amazon Polly solo el texto fijo de orientación (nunca el mensaje original) con velocidad SSML ajustable. Si Polly o la red fallan, avisa en pantalla y usa la voz del navegador.",
+        nodes: ["browser", "edge", "lambda", "polly", "ops"],
+        edges: ["browser-edge", "edge-lambda", "lambda-polly"],
+      },
+    ],
+  },
 };

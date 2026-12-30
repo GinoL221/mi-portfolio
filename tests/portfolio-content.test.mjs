@@ -132,6 +132,7 @@ test("the TuHospedaje case study explains concurrency, the shared public demo, t
 test("the TuHospedaje case study includes the SVG architecture diagram, scaling tradeoffs and updated demo limits", () => {
   const page = readFileSync("dist/projects/tuhospedaje/index.html", "utf8");
   assert.ok(existsSync("dist/diagrams/tuhospedaje-arquitectura.svg"));
+  assert.doesNotMatch(readFileSync("dist/diagrams/tuhospedaje-arquitectura.svg", "utf8"), /class="kicker"/);
   assert.match(page, /<figure\b[^>]*class="architecture-diagram"/);
   assert.match(page, /src="\/diagrams\/tuhospedaje-arquitectura\.svg"/);
   assert.match(page, /<dialog\b[^>]*class="diagram-dialog"[^>]*closedby="any"/);
@@ -139,6 +140,8 @@ test("the TuHospedaje case study includes the SVG architecture diagram, scaling 
   assert.match(page, /id="diagram-data"/);
   assert.doesNotMatch(page, /href="\/diagrams\/tuhospedaje-arquitectura\.svg"/);
   assert.match(page, /<h2\b[^>]*>Arquitectura<\/h2>/);
+  assert.match(page, /<th\b[^>]*>Por qué se eligió<\/th>/);
+  assert.match(page, /<th\b[^>]*>Tradeoff aceptado<\/th>/);
   assert.match(page, /<h2\b[^>]*>Qué cambiaría si creciera 10x<\/h2>/);
   assert.match(page, /401/);
   assert.match(page, /SKIP LOCKED/);
@@ -208,6 +211,23 @@ test("the Clara case study explains the hackathon, the AWS stack, the blind eval
   assert.match(claraCaseStudy, /2\/12/);
   assert.match(claraCaseStudy, /Limitaciones/);
   assert.doesNotMatch(home + claraCaseStudy, /\b(entrás|probás|pegás|subís)\b/i);
+});
+
+test("the Clara case study includes the interactive SVG architecture diagram, tradeoffs and 10x scaling notes", () => {
+  assert.ok(existsSync("dist/diagrams/clara-arquitectura.svg"));
+  assert.doesNotMatch(readFileSync("dist/diagrams/clara-arquitectura.svg", "utf8"), /class="kicker"/);
+  assert.match(claraCaseStudy, /<figure\b[^>]*class="architecture-diagram"/);
+  assert.match(claraCaseStudy, /src="\/diagrams\/clara-arquitectura\.svg"/);
+  assert.match(claraCaseStudy, /id="diagram-svg-template"/);
+  assert.match(claraCaseStudy, /id="diagram-data"/);
+  assert.match(claraCaseStudy, /<h2\b[^>]*>Arquitectura<\/h2>/);
+  assert.match(claraCaseStudy, /<th\b[^>]*>Por qué se eligió<\/th>/);
+  assert.match(claraCaseStudy, /<th\b[^>]*>Tradeoff aceptado<\/th>/);
+  assert.match(claraCaseStudy, /<h2\b[^>]*>Qué cambiaría si creciera 10x<\/h2>/);
+  assert.match(claraCaseStudy, /Textract/);
+  assert.match(claraCaseStudy, /throttling/i);
+  assert.match(claraCaseStudy, /CloudWatch/);
+  assert.match(claraCaseStudy, /180\/180/);
 });
 
 test("the Clara card shows the home screen and its case study adds a captioned gallery", () => {
