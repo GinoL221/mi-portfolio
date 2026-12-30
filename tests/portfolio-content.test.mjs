@@ -65,6 +65,29 @@ test("the Patrones de Diseño + Testing certificate is accessible as a PDF", () 
   assert.equal(readFileSync("dist/patrones-diseno-testing.pdf").subarray(0, 5).toString(), "%PDF-");
 });
 
+test("all verified Digital House and Código Facilito certificates include their PDFs, hours, dates and priority order", () => {
+  const formacion = home.match(/<section\b[^>]*id="formacion"[\s\S]*?<\/section>\s*<section\b[^>]*id="sobre-mi"/)?.[0];
+  assert.ok(formacion);
+  for (const [label, file] of [
+    ["Programación Web Full Stack", "programacion-web-full-stack.pdf"],
+    ["DevOps Engineer", "devops-engineer.pdf"],
+    ["Bootcamp Fundamentos de AWS", "bootcamp-fundamentos-aws.pdf"],
+    ["Web Designer", "web-designer.pdf"],
+    ["Bootcamp GitHub Agentic AI Developer", "bootcamp-github-agentic-ai.pdf"],
+  ]) {
+    assert.ok(formacion.includes(label), `expected ${label} in Formación`);
+    assert.ok(formacion.includes(`href="/${file}"`), `expected link to /${file}`);
+    assert.equal(readFileSync(`dist/${file}`).subarray(0, 5).toString(), "%PDF-", `${file} should be a PDF`);
+  }
+  assert.match(formacion, /Digital House · 450 horas/);
+  assert.match(formacion, /Digital House · 55 horas/);
+  assert.match(formacion, /Digital House · 50 horas/);
+  assert.match(formacion, /Mar 2025/);
+  assert.doesNotMatch(formacion, /Nov 2024/);
+  assert.ok(formacion.indexOf("Bootcamp Fundamentos de AWS") < formacion.indexOf("Web Designer"), "AWS ranks above Web Designer");
+  assert.ok(formacion.indexOf("Bootcamp GitHub Agentic AI Developer") < formacion.indexOf("Claude 101"), "GitHub Agentic AI leads IA group");
+});
+
 test("the featured project links to the TuHospedaje case study", () => {
   assert.ok(featured);
   assert.match(featured, /<h3[^>]*>TuHospedaje<\/h3>/);

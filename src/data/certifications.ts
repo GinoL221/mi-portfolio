@@ -8,8 +8,9 @@ export interface Certification {
 export const CORE_CERTIFICATIONS: Certification[] = [
   {
     name: "Programación Web Full Stack",
-    institution: "Digital House",
+    institution: "Digital House · 450 horas",
     date: "Mar 2024",
+    certificateUrl: "/programacion-web-full-stack.pdf",
   },
   {
     name: "React Developer",
@@ -25,8 +26,15 @@ export const CORE_CERTIFICATIONS: Certification[] = [
   },
   {
     name: "DevOps Engineer",
-    institution: "Digital House",
+    institution: "Digital House · 55 horas",
     date: "Abr 2026",
+    certificateUrl: "/devops-engineer.pdf",
+  },
+  {
+    name: "Bootcamp Fundamentos de AWS",
+    institution: "Código Facilito · +18 horas",
+    date: "Dic 2026",
+    certificateUrl: "/bootcamp-fundamentos-aws.pdf",
   },
   {
     name: "Introduction to Linux (LFS101)",
@@ -34,9 +42,9 @@ export const CORE_CERTIFICATIONS: Certification[] = [
     date: "Ene 2026",
   },
   {
-    name: "Web Designer",
-    institution: "Digital House",
-    date: "Nov 2024",
+    name: "Testing Automatizado con Playwright",
+    institution: "ProgramON / Coca-Cola Foundation / Chicos.net",
+    date: "2026",
   },
   {
     name: "Testing Manual QA",
@@ -44,13 +52,20 @@ export const CORE_CERTIFICATIONS: Certification[] = [
     date: "2025",
   },
   {
-    name: "Testing Automatizado con Playwright",
-    institution: "ProgramON / Coca-Cola Foundation / Chicos.net",
-    date: "2026",
+    name: "Web Designer",
+    institution: "Digital House · 50 horas",
+    date: "Mar 2025",
+    certificateUrl: "/web-designer.pdf",
   },
 ];
 
 export const AI_CERTIFICATIONS: Certification[] = [
+  {
+    name: "Bootcamp GitHub Agentic AI Developer",
+    institution: "Código Facilito · +12 horas",
+    date: "Dic 2026",
+    certificateUrl: "/bootcamp-github-agentic-ai.pdf",
+  },
   {
     name: "Claude 101",
     institution: "Anthropic",

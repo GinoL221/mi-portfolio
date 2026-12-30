@@ -234,6 +234,8 @@ test("formación merges education and certifications", async ({ page }) => {
   await expect(formacion.locator(".cert-grid").getByRole("link", { name: /Ver certificado \(PDF\) de React Developer/ })).toHaveAttribute("href", "/react-developer.pdf");
   await expect(formacion.locator(".cert-grid")).toContainText("Patrones de Diseño + Testing");
   await expect(formacion.locator(".cert-grid").getByRole("link", { name: /Ver certificado \(PDF\) de Patrones de Diseño \+ Testing/ })).toHaveAttribute("href", "/patrones-diseno-testing.pdf");
+  await expect(formacion.locator(".cert-grid").getByRole("link", { name: /Ver certificado \(PDF\) de Bootcamp Fundamentos de AWS/ })).toHaveAttribute("href", "/bootcamp-fundamentos-aws.pdf");
+  await expect(formacion.locator(".cert-grid").getByRole("link", { name: /Ver certificado \(PDF\) de Bootcamp GitHub Agentic AI Developer/ })).toHaveAttribute("href", "/bootcamp-github-agentic-ai.pdf");
   await expect(formacion.getByRole("heading", { name: "IA", exact: true })).toBeVisible();
 });
 
