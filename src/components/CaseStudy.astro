@@ -62,8 +62,10 @@ const diagramSvg = diagramData
       ))}
     </div>
   )}
-  <div class="diagram-dialog-body"></div>
-  <div class="diagram-inspector" aria-live="polite"></div>
+  <div class="diagram-dialog-main">
+    <div class="diagram-dialog-body"></div>
+    <div class="diagram-inspector" aria-live="polite"></div>
+  </div>
 </dialog>
 
 {diagramData && diagramSvg && (
@@ -402,24 +404,25 @@ const diagramSvg = diagramData
   .case-study-content :global(figure.architecture-diagram .diagram-hint){position:absolute;top:14px;right:14px;padding:4px 10px;border:1px solid var(--line);border-radius:9px;background:#f8f7fceb;color:var(--violet-ink);font-size:12px;font-weight:700;line-height:1.3;pointer-events:none;transition:background .2s var(--ease),color .2s var(--ease)}
   .case-study-content :global(figure.architecture-diagram:hover .diagram-hint),.case-study-content :global(figure.architecture-diagram:focus-within .diagram-hint){background:var(--ink);border-color:var(--ink);color:white}
   .case-study-content :global(figure.architecture-diagram figcaption){margin-top:12px;color:var(--ink-2);font-size:.92rem;line-height:1.5;text-align:center}
-  .diagram-dialog{width:min(1120px,94vw);max-width:none;max-height:92dvh;margin:auto;padding:0;border:0;border-radius:18px;background:var(--paper);color:var(--ink);box-shadow:0 28px 64px -20px #18181b73;overflow:hidden}
+  .diagram-dialog{inline-size:min(1240px,95dvw);block-size:min(700px,92dvh);max-inline-size:none;max-block-size:92dvh;margin:auto;padding:0;border:0;border-radius:18px;background:var(--paper);color:var(--ink);box-shadow:0 28px 64px -20px #18181b73;overflow:clip}
   @media(forced-colors:active){.diagram-dialog{border:1px solid CanvasText}}
   .diagram-dialog[open]{display:flex;flex-direction:column}
   .diagram-dialog:modal{overscroll-behavior:contain}
   .diagram-dialog::backdrop{overflow:hidden;overscroll-behavior:contain;background:rgb(24 24 27 / .65);backdrop-filter:blur(3px)}
-  .diagram-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:#f8f7fc}
+  .diagram-dialog-header{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:#f8f7fc}
   .diagram-dialog-header h2{margin:0;font-family:var(--display);font-size:1.1rem;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
   .diagram-dialog-close{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:12px;background:white;color:var(--ink);font:700 14px/1 var(--body);cursor:pointer}
   .diagram-dialog-close:hover{background:var(--ink);border-color:var(--ink);color:white}
   .diagram-dialog-close:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
-  .diagram-flows{display:flex;flex-wrap:wrap;gap:8px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--paper)}
+  .diagram-flows{flex:0 0 auto;display:flex;flex-wrap:wrap;flex-wrap:balance;gap:8px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--paper)}
   .flow-chip{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#f8f7fc;color:var(--ink);font:700 13px/1.2 var(--body);cursor:pointer;transition:background .18s var(--ease),border-color .18s var(--ease),color .18s var(--ease)}
   .flow-chip:hover{border-color:var(--violet-ink);color:var(--violet-ink)}
   .flow-chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:white}
   .flow-chip:focus-visible{outline:3px solid var(--violet);outline-offset:2px}
-  .diagram-dialog-body{flex:1;min-height:0;overflow:auto;padding:16px 20px;background:var(--paper);-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-  .diagram-dialog-body :global(img),.diagram-dialog-body :global(svg.interactive-svg){display:block;width:100%;height:auto}
-  .diagram-dialog-body :global(svg.interactive-svg){max-height:54dvh;width:auto;max-width:100%;margin-inline:auto}
+  .diagram-dialog-main{flex:1 1 0;min-block-size:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,27%,340px);grid-template-rows:minmax(0,1fr)}
+  .diagram-dialog-body{min-inline-size:0;min-block-size:0;display:grid;place-items:safe center;overflow:auto;overscroll-behavior:contain;padding:16px 20px;background:var(--paper);-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .diagram-dialog-body :global(img){display:block;max-inline-size:100%;max-block-size:100%;inline-size:auto;block-size:auto;object-fit:contain}
+  .diagram-dialog-body :global(svg.interactive-svg){display:block;inline-size:100%;block-size:100%;max-inline-size:100%;max-block-size:100%}
   .diagram-dialog-body :global(svg.interactive-svg [data-node]){cursor:pointer;transition:opacity .2s var(--ease)}
   .diagram-dialog-body :global(svg.interactive-svg [data-edge]){transition:opacity .2s var(--ease)}
   .diagram-dialog-body :global(svg.interactive-svg [data-node].is-dimmed){opacity:.26}
@@ -431,22 +434,23 @@ const diagramSvg = diagramData
   .diagram-dialog-body :global(svg.interactive-svg [data-node]:focus-visible){outline:3px solid var(--violet);outline-offset:3px}
   .diagram-dialog-body :global(svg.interactive-svg [data-node]:focus-visible > rect:first-of-type){stroke:var(--violet);stroke-width:3.5}
   .diagram-dialog-body :global(svg.interactive-svg [data-edge].is-active line){stroke-width:2.8}
-  .diagram-inspector{padding:14px 20px 16px;border-top:1px solid var(--line);background:#f8f7fc;color:var(--ink-2);font-size:.92rem;line-height:1.5}
-  .diagram-inspector :global(.inspector-hint){margin:0;text-align:center;color:var(--ink-2)}
-  .diagram-inspector :global(.inspector-head){display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+  .diagram-inspector{min-inline-size:0;min-block-size:0;padding:18px 20px;border-inline-start:1px solid var(--line);background:#f8f7fc;color:var(--ink-2);font-size:.92rem;line-height:1.55;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  .diagram-inspector :global(.inspector-hint){margin:0;color:var(--ink-2)}
+  .diagram-inspector :global(.inspector-head){display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
   .diagram-inspector :global(.inspector-head h3){margin:0;font-family:var(--display);font-size:1.05rem;font-weight:800;color:var(--ink)}
-  .diagram-inspector :global(.inspector-summary){margin:0 0 10px;color:var(--ink-2)}
-  .diagram-inspector :global(.inspector-trail){display:flex;flex-wrap:wrap;gap:6px}
-  .diagram-inspector :global(.trail-chip){display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--violet-ink);font:700 12.5px/1.2 var(--body);cursor:pointer}
+  .diagram-inspector :global(.inspector-summary){margin:0 0 14px;color:var(--ink-2)}
+  .diagram-inspector :global(.inspector-trail){display:flex;flex-wrap:wrap;gap:8px}
+  .diagram-inspector :global(.trail-chip){display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--violet-ink);font:700 12.5px/1.25 var(--body);text-align:left;cursor:pointer}
   .diagram-inspector :global(.trail-chip:hover){background:var(--violet-soft);border-color:var(--violet-ink)}
   .diagram-inspector :global(.trail-chip:focus-visible){outline:3px solid var(--violet);outline-offset:2px}
-  .diagram-inspector :global(.inspector-grid){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px;margin:0}
+  .diagram-inspector :global(.inspector-grid){display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0}
   .diagram-inspector :global(.inspector-grid dt){margin:0 0 3px;font-size:11.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--violet-ink)}
   .diagram-inspector :global(.inspector-grid dd){margin:0;color:var(--ink-2);font-size:.88rem;line-height:1.45}
   .gallery{max-width:70ch;margin:0 auto 64px}.gallery h2{font-family:var(--display);color:var(--ink);font-size:2rem;font-weight:800;letter-spacing:-.02em;margin-bottom:24px}
   .gallery figure{margin:0 0 32px}.gallery img{display:block;width:auto;max-width:100%;height:auto;max-height:720px;margin-inline:auto;border:8px solid white;border-radius:18px;box-shadow:0 18px 36px -18px #18181b59}.gallery figcaption{margin-top:12px;text-align:center;color:var(--ink-2);font-size:.95rem;line-height:1.5}
   .closing-actions{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center}
   .closing{max-width:70ch;margin:0 auto;padding:32px;border-radius:18px;background:var(--mint);box-shadow:0 18px 36px -24px #18181b59}.closing h2{font-family:var(--display);font-size:2rem;font-weight:800}.closing p{margin:8px 0 20px;color:var(--ink-2)}.back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-underline-offset:4px}
-  @media(max-width:760px){.lead{grid-template-columns:minmax(0,1fr);padding:24px;gap:28px}.image{transform:rotate(1deg)}.case-study-content :global(figure.architecture-diagram){padding:12px}.case-study-content :global(figure.architecture-diagram .diagram-scroll .diagram-trigger){width:max-content}.case-study-content :global(figure.architecture-diagram .diagram-scroll img){min-width:680px;width:680px}.diagram-dialog{width:96vw;max-height:92dvh}.diagram-flows{padding:10px 12px}.diagram-dialog-body{padding:12px}.diagram-dialog-body :global(img),.diagram-dialog-body :global(svg.interactive-svg){min-width:760px;width:760px;max-height:none;max-width:none}.diagram-inspector{padding:12px;max-height:36dvh;overflow-y:auto}.diagram-inspector :global(.inspector-grid){grid-template-columns:minmax(0,1fr);gap:10px}.closing{padding:24px}}
+  @media(max-width:959px){.diagram-dialog{inline-size:min(920px,95dvw);block-size:min(820px,92dvh)}.diagram-dialog-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}.diagram-inspector{border-inline-start:0;border-top:1px solid var(--line);max-block-size:32dvh;padding:14px 18px}.diagram-inspector :global(.inspector-grid){grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px}}
+  @media(max-width:760px){.lead{grid-template-columns:minmax(0,1fr);padding:24px;gap:28px}.image{transform:rotate(1deg)}.case-study-content :global(figure.architecture-diagram){padding:12px}.case-study-content :global(figure.architecture-diagram .diagram-scroll .diagram-trigger){width:max-content}.case-study-content :global(figure.architecture-diagram .diagram-scroll img){min-width:680px;width:680px}.diagram-dialog{inline-size:96dvw;block-size:92dvh}.diagram-flows{flex-wrap:nowrap;overflow-x:auto;padding:10px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.flow-chip{flex:0 0 auto;white-space:nowrap}.diagram-dialog-body{display:block;padding:12px}.diagram-dialog-body :global(img),.diagram-dialog-body :global(svg.interactive-svg){min-inline-size:720px;inline-size:720px;block-size:auto;max-inline-size:none;max-block-size:none}.diagram-inspector{padding:12px;max-block-size:36dvh}.diagram-inspector :global(.inspector-grid){grid-template-columns:minmax(0,1fr);gap:10px}.closing{padding:24px}}
   @media(prefers-reduced-motion:reduce){.image,.case-study-content :global(figure.architecture-diagram .diagram-hint),.flow-chip,.diagram-dialog-body :global(svg.interactive-svg [data-node]),.diagram-dialog-body :global(svg.interactive-svg [data-edge]){transition:none}.lead:hover .image,.lead:focus-within .image{transform:none}}
 </style>

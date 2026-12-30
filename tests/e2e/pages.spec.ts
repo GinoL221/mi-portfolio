@@ -103,6 +103,41 @@ test("CineRadar case study links its demo, code and captioned gallery", async ({
   }
 });
 
+test("architecture diagram dialog keeps all nodes visible in side-panel desktop and stacked tablet layouts", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "Tests responsive desktop and tablet dialog viewports");
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/projects/cineradar");
+  await page.locator("figure.architecture-diagram").getByRole("button", { name: /Ampliar diagrama/i }).click();
+
+  const dialog = page.locator("dialog.diagram-dialog");
+  const body = dialog.locator(".diagram-dialog-body");
+  const inspector = dialog.locator(".diagram-inspector");
+
+  await dialog.getByRole("button", { name: /Única fuente y resiliencia/i }).click();
+  const desktopBody = (await body.boundingBox())!;
+  const desktopInspector = (await inspector.boundingBox())!;
+  expect(desktopInspector.x).toBeGreaterThanOrEqual(desktopBody.x + desktopBody.width - 2);
+  expect(await body.evaluate((el) => el.scrollHeight <= el.clientHeight + 2)).toBe(true);
+
+  for (const node of await dialog.locator("svg [data-node]").all()) {
+    const box = (await node.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(desktopBody.y - 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(desktopBody.y + desktopBody.height + 1);
+  }
+
+  await page.setViewportSize({ width: 820, height: 700 });
+  const tabletBody = (await body.boundingBox())!;
+  const tabletInspector = (await inspector.boundingBox())!;
+  expect(tabletInspector.y).toBeGreaterThanOrEqual(tabletBody.y + tabletBody.height - 2);
+
+  for (const node of await dialog.locator("svg [data-node]").all()) {
+    const box = (await node.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(tabletBody.y - 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(tabletBody.y + tabletBody.height + 1);
+  }
+});
+
 test("TuHospedaje case study links its live demo, code and captioned gallery", async ({ page }) => {
   await page.goto("/projects/tuhospedaje");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("TuHospedaje");
